@@ -2,7 +2,7 @@
   "profiles": {
     "packetapp": {
       "commandName": "Project",
-      "commandLineArgs": "pac localhost"
+      "commandLineArgs": "localhost"
     }
   }
 }

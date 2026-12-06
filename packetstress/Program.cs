@@ -50,7 +50,7 @@ foreach (string cur_dir in sub_dirs)
     sb.Clear();
     foreach (string fname in cur_dir_files.Select(path => Path.GetFileName(path)))
     {
-        if (fname.Length + 1 + sb.Length + key.Length >= 500)
+        if (fname.Length + 1 + sb.Length + key.Length >= 400)
             break;
         else
             sb.Append(fname + "\n");
@@ -62,8 +62,8 @@ Console.WriteLine("Dirs With Dirs: " + dir_names.Length);
 
 #if DEBUG
 Console.WriteLine("DEBUG ONLY Dir Test Data:");
-foreach (string k in dir_files.Keys)
-    Console.WriteLine(k + ":\n" + dir_files[k] + "\n");
+foreach (var kvp in dir_files)
+    Console.WriteLine($"{kvp.Value.Length}: {kvp.Key}\n");
 Console.WriteLine();
 #endif
 

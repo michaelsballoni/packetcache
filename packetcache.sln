@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.3.32922.545
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12412.261 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "pluspacketlib", "pluspacketlib\pluspacketlib.vcxproj", "{199EA4AC-7B67-469E-AED4-7230B22839C3}"
 EndProject
@@ -19,6 +19,11 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "packetserver", "packetserver\packetserver.vcxproj", "{8B5C0DBB-EC28-489B-84E6-6B3A26F393FD}"
 	ProjectSection(ProjectDependencies) = postProject
 		{199EA4AC-7B67-469E-AED4-7230B22839C3} = {199EA4AC-7B67-469E-AED4-7230B22839C3}
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{FE12C0FC-95F6-4725-8718-57F79673B1B4}"
+	ProjectSection(SolutionItems) = preProject
+		todo.txt = todo.txt
 	EndProjectSection
 EndProject
 Global
