@@ -2,7 +2,7 @@
 
 namespace packetcache
 {
-    internal class PacketException : Exception
+    internal sealed class PacketException : Exception
     {
         public PacketException(string msg) : base(msg) { }
         public PacketException(string msg, Exception? inner) : base(msg, inner) { }
@@ -23,7 +23,7 @@ namespace packetcache
 		ClearStats,
 	};
 
-    internal class Packet : IDisposable
+    internal sealed class Packet : IDisposable
     {
         // https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet
         public const int MaxPacketSize = 508;
@@ -36,7 +36,7 @@ namespace packetcache
             4;  // crc
 
         public CacheOp Op;
-        public long TtlSeconds;
+        public int TtlSeconds;
 
         public MemoryStream Key = new MemoryStream(MaxPacketSize);
         public MemoryStream Value = new MemoryStream(MaxPacketSize);
@@ -65,7 +65,7 @@ namespace packetcache
             return $"{Op} - ttl: {TtlSeconds} - key: {Utils.StreamToStr(Key)} - value: {Utils.StreamToStr(Value)}";
         }
 
-        public static void Pack(Packet p, byte[] output, out int idx)
+        public static int Pack(Packet p, byte[] output)
         {
             // Make sure it will all fit
             if
@@ -82,11 +82,11 @@ namespace packetcache
             }
 
             // Add the op
-            idx = 0;
+            int idx = 0;
             output[idx++] = (byte)p.Op;
 
             // Add the TTL
-            var ttl_bytes = BitConverter.GetBytes(IPAddress.HostToNetworkOrder((int)p.TtlSeconds));
+            var ttl_bytes = BitConverter.GetBytes(IPAddress.HostToNetworkOrder(p.TtlSeconds));
             output[idx++] = ttl_bytes[0];
             output[idx++] = ttl_bytes[1];
             output[idx++] = ttl_bytes[2];
@@ -117,6 +117,8 @@ namespace packetcache
             output[idx++] = crc_bytes[2];
             output[idx++] = crc_bytes[1];
             output[idx++] = crc_bytes[0];
+
+            return idx;
         }
 
         public static void Parse(byte[] input, Packet p)
@@ -147,7 +149,7 @@ namespace packetcache
                 crc_computed_bytes[3] != input[input_len - 4]
             )
             {
-                throw new PacketException("Checksum mismath");
+                throw new PacketException("Checksum mismatch");
             }
 
             // Extract op

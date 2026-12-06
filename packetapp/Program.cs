@@ -1,25 +1,18 @@
 ﻿using packetcache;
 
-if (args.Length < 2)
+if (args.Length != 1)
 {
-    Console.WriteLine("Usage: packetapp <mem|pac> <server>");
+    Console.WriteLine("Usage: packetapp <server>");
     return;
 }
 
-string proto = args[0];
-string server = args[1];
+string server = args[0];
 
 while (true)
 {
     try
     {
-        ICache cache = proto == "mem" ? new MemcacheClient(server, 11211) : new PacketCacheClient(server, 9914);
-        if (cache == null)
-        {
-            Console.WriteLine("Unknown cache library: must be mem or pac");
-            return;
-        }
-
+        var cache = new PacketCacheClient(server, 9914);
         while (true)
         {
             Console.Write("\nget <key> OR set <key> <value> <ttl seconds> OR del <key>\n> ");

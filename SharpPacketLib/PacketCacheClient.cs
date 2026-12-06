@@ -1,13 +1,8 @@
-﻿using Newtonsoft.Json.Linq;
-using System;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Net.Sockets;
 
 namespace packetcache
 {
-    public class PacketCacheClient : ICache, IDisposable
+    public class PacketCacheClient : IDisposable
     {
         public PacketCacheClient(string server, int port)
         {
@@ -62,27 +57,27 @@ namespace packetcache
             return m_responsePacket.Op == CacheOp.Success;
         }
 
+        /// <summary>
+        /// Build request, send request, recv response, parse response
+        /// </summary>
+        /// <returns></returns>
+        /// <exception cref="PacketException"></exception>
         private async Task ProcessPacketAsync()
         {
-            // Build the request
 #if DEBUG
             Console.WriteLine("request: " + m_requestPacket);
 #endif
-            int request_len;
-            Packet.Pack(m_requestPacket, m_requestBuffer, out request_len);
+            int request_len = Packet.Pack(m_requestPacket, m_requestBuffer);
 #if DEBUG
             Console.WriteLine("ProcessPacketAsync: request_len = " + request_len);
 #endif
-            // Send the request
             if (await m_client.SendAsync(m_requestBuffer, request_len) != request_len)
                 throw new PacketException("Not all data sent");
 
-            // Recv the response
             byte[] response = (await m_client.ReceiveAsync()).Buffer;
 #if DEBUG
             Console.WriteLine("ProcessPacketAsync: response_len = " + response.Length);
 #endif
-            // Parse the buffer into a usable response packet
             Packet.Parse(response, m_responsePacket);
 #if DEBUG
             Console.WriteLine("ProcessPacketAsync: response: " + m_responsePacket);
@@ -94,6 +89,6 @@ namespace packetcache
         private Packet m_requestPacket = new Packet();
         private Packet m_responsePacket = new Packet();
 
-        private byte[] m_requestBuffer = new byte[Packet.MaxPacketSize];
+        private byte[] m_requestBuffer = new byte[Packet.MaxPacketSize]; // reused buffer, less GC
     }
 }

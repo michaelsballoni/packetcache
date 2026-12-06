@@ -31,13 +31,13 @@ int main(int argc, char* argv[])
 	{
 		int port_32 = std::stoi(argv[1]);
 		if (port_32 <= 0 || port_32 > USHRT_MAX)
-			throw std::exception("Out of range");
+			throw std::exception("Port out of range");
 		else
 			port = uint16_t(port_32);
 	}
 	catch (const std::exception& exp)
 	{
-		std::cout << "Invalid port number: " << argv[1] << " (" << exp.what() << ")" << std::endl;
+		std::cout << "Invalid port number: " << argv[1] << ": " << exp.what() << std::endl;
 		return 1;
 	}
 
@@ -46,16 +46,16 @@ int main(int argc, char* argv[])
 	{
 		double max_val = std::stof(argv[2]);
 		if (max_val <= 0)
-			throw std::exception("Out of range");
+			throw std::exception("Max cache GB out of range");
 		else
 			max_cache_bytes = uint64_t(max_val * 1024 * 1024 * 1024 + 0.5);
 
 		if (max_cache_bytes > std::numeric_limits<size_t>::max())
-			throw std::exception("Out of range");
+			throw std::exception("Max cache GB out of range");
 	}
 	catch (const std::exception& exp)
 	{
-		std::cout << "Invalid max cache size: " << argv[2] << " (" << exp.what() << ")" << std::endl;
+		std::cout << "Invalid max cache size: " << argv[2] << ": " << exp.what() << std::endl;
 		return 1;
 	}
 

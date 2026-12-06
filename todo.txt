@@ -1,0 +1,13 @@
+Get it all to build
+Get tests to pass
+Get server to run
+Get basic interactive app to work
+Get stress to run
+===
+Document code thorougly
+===
+C packetcache client-and-server with burned in self-tests
+===
+C# packetcache server
+===
+Compare performance of C++ vs. C vs. C# servers, C# vs. C clients
