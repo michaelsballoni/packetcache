@@ -1,4 +1,14 @@
 C packetcache client-and-server with burned in self-tests, one EXE to rule them all
+	port big and small
+		packet
+		cache
+		client
+		server
+		hash table: design, code, unit test, all specific to packet caching
+		make cacheentry use a fixed buffer and copy into that, no more ownership of unsigned char*'s
+		===
+		CacheEntry
+		CacheList
 ===
 C# server, packetsharp
 ===
