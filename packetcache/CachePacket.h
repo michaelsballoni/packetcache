@@ -1,0 +1,54 @@
+#ifndef PACKETCACHE_PACKET
+#define PACKETCACHE_PACKET
+
+#include <time.h>
+
+#define PACKETCACHE_MIN_PACKET_SIZE (15U)
+/*
+sizeof(unsigned char) + // op
+sizeof(unsigned long) + // ttl
+sizeof(unsigned short) + // key len
+sizeof(unsigned short) + // val len
+sizeof(unsigned long);  // crc
+*/
+
+#define PACKETCACHE_MAX_PACKET_SIZE (512U)
+// https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet
+
+typedef enum PacketCacheOp {
+	Failure,
+	Success,
+
+	Clear,
+
+	Get,
+	Put,
+	Delete,
+
+	GetStats,
+	ClearStats,
+} PacketCacheOp;
+
+typedef struct CachePacket
+{
+	PacketCacheOp op;
+	time_t expiration;
+
+	size_t keyLen;
+	unsigned char key[PACKETCACHE_MAX_PACKET_SIZE];
+
+	size_t valueLen;
+	unsigned char value[PACKETCACHE_MAX_PACKET_SIZE];
+} CachePacket;
+
+inline void CachePacket_Init(CachePacket* packet) {
+	*packet = (CachePacket){ 0 };
+}
+
+// pack the packet data into the output byte array, ready for sending
+const char* CachePacket_Pack(CachePacket* p, unsigned char* output, size_t* outputLen);
+
+// given a byte array, parse the packet fields out into the output packet
+const char* CachePacket_Parse(const unsigned char* input, size_t inpuLen, CachePacket* p);
+
+#endif // PACKETCACHE_PACKET

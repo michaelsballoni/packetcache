@@ -21,12 +21,18 @@
     <ClCompile Include="CacheList.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CachePacket.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\zlib\crc32.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="CacheEntry.h">
+    <ClInclude Include="CacheList.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="CacheList.h">
+    <ClInclude Include="CachePacket.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

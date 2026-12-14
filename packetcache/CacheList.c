@@ -1,5 +1,8 @@
 #include "CacheList.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+
 void CacheList_Init(CacheList* list) {
 	*list = (CacheList){ 0 };
 }
@@ -12,7 +15,6 @@ void CacheList_Clear(CacheList* list) {
 	CacheEntry* cur = list->head;
 	while (cur) {
 		CacheEntry* next = cur->next;
-		CacheEntry_Destroy(cur);
 		free(cur);
 		cur = next;
 	}
@@ -24,9 +26,14 @@ void CacheList_Trim(CacheList* list, size_t targetSize) {
 		CacheList_Remove(list, list->tail);
 }
 
-CacheEntry* CacheList_Add(CacheList* list, time_t expiration, size_t dataLen, unsigned char* data) {
+CacheEntry* CacheList_Add(CacheList* list, time_t expiration, size_t dataLen, const unsigned char* data) {
 	CacheEntry* new_entry = (CacheEntry*)malloc(sizeof(CacheEntry));
-	CacheEntry_Init(new_entry, expiration, dataLen, data);
+	*new_entry = (CacheEntry){ .lastAccess = time(NULL), .expiration = expiration, .dataLen = dataLen };
+
+	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
+		printf("Data len exceeds cache entry buffer size (add)\n");
+	else
+		memcpy(new_entry->data, data, dataLen);
 
 	if (list->head)
 	{
@@ -38,11 +45,11 @@ CacheEntry* CacheList_Add(CacheList* list, time_t expiration, size_t dataLen, un
 	if (!list->tail)
 		list->tail = new_entry;
 
-	list->size += CacheEntry_GetSize(new_entry);
+	list->size += sizeof(CacheEntry);
 	return new_entry;
 }
 
-unsigned char* CacheList_Get(CacheList* list, CacheEntry* entry, size_t* pDataLen) {
+const unsigned char* CacheList_Get(CacheList* list, CacheEntry* entry, size_t* pDataLen) {
 	entry->lastAccess = time(NULL);
 
 	if (list->head == entry)
@@ -74,21 +81,17 @@ unsigned char* CacheList_Get(CacheList* list, CacheEntry* entry, size_t* pDataLe
 	return entry->data;
 }
 
-void CacheList_Set(CacheList* list, CacheEntry* entry, time_t expiration, size_t dataLen, unsigned char* data) {
+void CacheList_Set(CacheList* list, CacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data) {
+	memcpy(entry->data, 0, entry->dataLen); // don't leave footprints from old values
+
 	entry->lastAccess = time(NULL);
-
-	size_t old_size = CacheEntry_GetSize(entry);
-
 	entry->expiration = expiration;
 	entry->dataLen = dataLen;
-	free(entry->data);
-	entry->data = data;
 
-	long long size_change = (long long)CacheEntry_GetSize(entry) - old_size;
-	if (-size_change > list->size) // shrunk by more than size
-		list->size = 0;
+	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
+		printf("Data len exceeds cache entry buffer size (set)\n");
 	else
-		list->size += size_change;
+		memcpy(entry->data, data, dataLen);
 }
 
 void CacheList_Remove(CacheList* list, CacheEntry* entry) {
@@ -104,11 +107,10 @@ void CacheList_Remove(CacheList* list, CacheEntry* entry) {
 	if (entry->next)
 		entry->next->prev = entry->prev;
 
-	size_t old_entry_size = CacheEntry_GetSize(entry);
-	if (old_entry_size > list->size)
+	if (sizeof(CacheEntry) > list->size)
 		list->size = 0;
 	else
-		list->size -= old_entry_size;
+		list->size -= sizeof(CacheEntry);
 
 	free(entry);
 }
