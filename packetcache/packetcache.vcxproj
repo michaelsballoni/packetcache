@@ -164,11 +164,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\zlib\crc32.c" />
+    <ClCompile Include="CacheHash.c" />
     <ClCompile Include="CacheList.c" />
     <ClCompile Include="CachePacket.c" />
     <ClCompile Include="packetcache.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="CacheHash.h" />
     <ClInclude Include="CacheList.h" />
     <ClInclude Include="CachePacket.h" />
   </ItemGroup>

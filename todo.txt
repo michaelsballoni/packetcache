@@ -1,8 +1,7 @@
 C packetcache client-and-server with burned in self-tests, one EXE to rule them all
 	port big and small
-		cache
-			fixed size, allocation up front based on configured size
-			hash table: design, code, unit test, all specific to packet caching
+		sort out entry vs. list vs. bucket vs. hashmap
+		write self tests
 		client
 		server
 		===

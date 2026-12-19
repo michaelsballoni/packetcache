@@ -1,5 +1,4 @@
 #include "CachePacket.h"
-#include "CacheUtils.h"
 
 #include "zlib.h"
 
@@ -105,44 +104,4 @@ const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, Cache
 		return "invalid packet format";
 
 	return NULL;
-}
-
-// FORNOW - Move where needed
-// Cloned from smasher MurmurHash2.  More info: https://en.wikipedia.org/wiki/MurmurHash
-unsigned long HashBytes(const unsigned char* data, unsigned long dataLen) {
-	const unsigned long m = 0x5bd1e995;
-	const int r = 24;
-
-	unsigned long seed = 0;
-
-	unsigned long h = seed ^ dataLen;
-
-	while (dataLen >= 4)
-	{
-		unsigned long k = *(unsigned long*)data;
-
-		k *= m;
-		k ^= k >> r;
-		k *= m;
-
-		h *= m;
-		h ^= k;
-
-		data += 4;
-		dataLen -= 4;
-	}
-
-	switch (dataLen)
-	{
-	case 3: h ^= data[2] << 16;
-	case 2: h ^= data[1] << 8;
-	case 1: h ^= data[0];
-		h *= m;
-	};
-
-	h ^= h >> 13;
-	h *= m;
-	h ^= h >> 15;
-
-	return h;
 }

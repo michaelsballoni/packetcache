@@ -27,12 +27,18 @@
     <ClCompile Include="..\..\zlib\crc32.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CacheHash.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CacheList.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CachePacket.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CacheHash.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
