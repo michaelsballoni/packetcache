@@ -1,16 +1,12 @@
 C packetcache client-and-server with burned in self-tests, one EXE to rule them all
 	port big and small
-		sort out entry vs. list vs. bucket vs. hashmap
+		get it to build
 		write self tests
-		client
-		server
-		===
-		CacheEntry
-		CacheList
+		develop client + server
 ===
 C# server, packetsharp
 ===
-Compare performance of C++ vs. C vs. C# servers
+Compare performance of C vs. C++ vs. C# servers
 ===
 Document code thorougly
 Update README.MD

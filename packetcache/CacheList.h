@@ -5,6 +5,8 @@
 #ifndef PACKETCACHE_LIST_H
 #define PACKETCACHE_LIST_H
 
+#include <time.h>
+
 #include "CachePacket.h"
 
 typedef struct CacheEntry
@@ -22,17 +24,16 @@ typedef struct CacheEntry
 typedef struct CacheList {
 	CacheEntry* head;
 	CacheEntry* tail;
-	size_t size;
+	size_t count;
 } CacheList;
 
 void CacheList_Init(CacheList* list);
-void CacheList_Destroy(CacheList* list);
 void CacheList_Clear(CacheList* list);
-void CacheList_Trim(CacheList* list, size_t targetSize);
 
-CacheEntry* CacheList_Add(CacheList* list, time_t expiration, size_t dataLen, const unsigned char* data);
-const unsigned char* CacheList_Get(CacheList* list, CacheEntry* entry, size_t* pDataLen);
-void CacheList_Set(CacheList* list, CacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data);
-void CacheList_Remove(CacheList* list, CacheEntry* entry);
+CacheEntry* CacheList_Add(CacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, size_t targetSize);
+void CacheList_Promote(CacheList* list, CacheEntry* entry);
+const unsigned char* CacheList_GetData(CacheList* list, CacheEntry* entry, size_t* pDataLen);
+bool CacheList_Set(CacheList* list, CacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
+void CacheList_Rem(CacheList* list, CacheEntry* entry);
 
 #endif // PACKETCACHE_LIST_H

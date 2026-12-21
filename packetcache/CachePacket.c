@@ -1,13 +1,7 @@
+#include "pch.h"
 #include "CachePacket.h"
 
 #include "zlib.h"
-
-#pragma comment(lib, "Ws2_32.lib")
-
-#ifdef WIN32
-#include <winsock2.h>
-#include <windows.h>
-#endif
 
 unsigned long CrcBytes(const unsigned char* data, unsigned long dataLen) {
 	unsigned int crc = crc32(0L, Z_NULL, 0);
@@ -63,18 +57,18 @@ const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, Cache
 		return "too big";
 
 	const unsigned long crc_computed = CrcBytes(input, (unsigned char)inputLen - sizeof(unsigned long));
-	const unsigned long crc_given = ntohl((u_long)*(const unsigned long*)(input + inputLen - sizeof(unsigned long)));
+	const unsigned long crc_given = ntohl((unsigned long)*(const unsigned long*)(input + inputLen - sizeof(unsigned long)));
 	if (crc_given != crc_computed)
 		return "checksum mismatch";
 
 	size_t idx = 0;
 	p->op = (PacketCacheOp)input[idx++];
 
-	const unsigned long ttl = ntohl((u_long)*(const unsigned long*)(input + idx));
+	const unsigned long ttl = ntohl((unsigned long)*(const unsigned long*)(input + idx));
 	idx += sizeof(ttl);
 	p->expiration = time(NULL) + ttl;
 
-	const u_short key_len = ntohs((u_long)*(const unsigned short*)(input + idx));
+	const unsigned short key_len = ntohs((unsigned long)*(const unsigned short*)(input + idx));
 	idx += sizeof(key_len);
 	if (key_len > 0)
 	{
@@ -87,7 +81,7 @@ const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, Cache
 		idx += key_len;
 	}
 
-	const u_short value_len = ntohs((u_short)*(const unsigned short*)(input + idx));
+	const unsigned short value_len = ntohs((unsigned short)*(const unsigned short*)(input + idx));
 	idx += sizeof(value_len);
 	if (value_len > 0)
 	{

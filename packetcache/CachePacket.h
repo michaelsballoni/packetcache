@@ -16,17 +16,17 @@ sizeof(unsigned long);  // crc
 // https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet
 
 typedef enum PacketCacheOp {
-	Failure,
-	Success,
+	PCOP_Failure,
+	PCOP_Success,
 
-	Clear,
+	PCOP_Clear,
 
-	Get,
-	Put,
-	Delete,
+	PCOP_Get,
+	PCOP_Put,
+	PCOP_Delete,
 
-	GetStats,
-	ClearStats,
+	PCOP_GetStats,
+	PCOP_ClearStats,
 } PacketCacheOp;
 
 typedef struct CachePacket

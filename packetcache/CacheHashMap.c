@@ -1,7 +1,5 @@
-#include "CacheHash.h"
-
-#include <memory.h>
-#include <stdlib.h>
+#include "pch.h"
+#include "CacheHashMap.h"
 
 CacheEntry* CacheBucket_Get(CacheBucket* bucket, const size_t keyLen, const unsigned char* key) {
 	while (bucket != NULL) {
@@ -90,19 +88,30 @@ static unsigned long HashBytes(unsigned long dataLen, const unsigned char* data)
 	return h;
 }
 
-void CacheHashMap_Init(CacheHashMap* hash, size_t bucketCount) {
-	hash->bucketCount = bucketCount;
+void CacheHashMap_Init(CacheHashMap* hash, size_t capacity) {
+	hash->bucketCount = capacity;
 
 	size_t hash_bucket_memsize = sizeof(CacheBucket) * hash->bucketCount;
 	hash->buckets = (CacheBucket*)malloc(hash_bucket_memsize);
 	memset((void*)hash->buckets, 0, hash_bucket_memsize);
+}
 
-	hash->list = (CacheList*)malloc(sizeof(CacheList));
-	CacheList_Init(hash->list);
+void CacheHashMap_Clear(CacheHashMap* hash) {
+	for (size_t b = 0; b < hash->bucketCount; ++b) {
+		CacheBucket* bucket = hash->buckets[b].next;
+		while (bucket) {
+			CacheBucket* next = bucket->next;
+			free(bucket);
+			bucket = bucket->next;
+		}
+	}
+
+	size_t hash_bucket_memsize = sizeof(CacheBucket) * hash->bucketCount;
+	memset((void*)hash->buckets, 0, hash_bucket_memsize);
 }
 
 inline CacheBucket* CacheHashMap_GetBucket(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
-	return &hash->buckets[HashBytes(keyLen, key) % hash->bucketCount];
+	return &hash->buckets[HashBytes((unsigned long)keyLen, key) % hash->bucketCount];
 }
 
 CacheEntry* CacheHashMap_Get(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
@@ -112,10 +121,10 @@ CacheEntry* CacheHashMap_Get(CacheHashMap* hash, const size_t keyLen, const unsi
 
 void CacheHashMap_Set(CacheHashMap* hash, CacheEntry* entry, const size_t keyLen, const unsigned char* key) {
 	CacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
-	return CacheBucket_Set(bucket, entry, keyLen, key);
+	CacheBucket_Set(bucket, entry, keyLen, key);
 }
 
-void CacheHashMap_Remove(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
+void CacheHashMap_Rem(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
 	CacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
 	CacheBucket_Remove(bucket, keyLen, key);
 }
