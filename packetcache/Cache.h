@@ -11,11 +11,11 @@ typedef struct PacketCache {
 	size_t capacity;
 } PacketCache;
 
-void PacketCache_Init(PacketCache* cache, size_t capacity);
-void PacketCache_Clear(PacketCache* cache);
+PacketCacheResult PacketCache_Init(PacketCache* cache, size_t capacity);
+PacketCacheResult PacketCache_Clear(PacketCache* cache);
 
-void PacketCache_Get(PacketCache* cache, PacketCachePacket* input, PacketCachePacket* output);
-void PacketCache_Set(PacketCache* cache, PacketCachePacket* input);
-void PacketCache_Rem(PacketCache* cache, PacketCachePacket* input);
+PacketCacheResult PacketCache_Get(PacketCache* cache, PacketCachePacket* input, PacketCachePacket* output);
+PacketCacheResult PacketCache_Set(PacketCache* cache, PacketCachePacket* input);
+PacketCacheResult PacketCache_Rem(PacketCache* cache, PacketCachePacket* input);
 
 #endif // PACKETCACHE_H

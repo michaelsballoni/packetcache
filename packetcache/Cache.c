@@ -1,53 +1,71 @@
 #include "pch.h"
 #include "Cache.h"
 
-void PacketCache_Init(PacketCache* cache, size_t capacity) {
+PacketCacheResult PacketCache_Init(PacketCache* cache, size_t capacity) {
 	cache->capacity = capacity;
-
 	cache->list = (PacketCacheList*)malloc(sizeof(PacketCacheList));
-	CacheList_Init(cache->list);
+	PacketCacheResult result = CacheList_Init(cache->list);
+	if (result != PCR_Success)
+		return result;
 
 	cache->hashMap = (PacketCacheHashMap*)malloc(sizeof(PacketCacheHashMap));
-	CacheHashMap_Init(cache->hashMap, capacity);
+	result = CacheHashMap_Init(cache->hashMap, capacity);
+	if (result != PCR_Success)
+		return result;
+
+	return PCR_Success;
 }
 
-void PacketCache_Clear(PacketCache* cache) {
-	CacheList_Clear(cache->list);
+PacketCacheResult PacketCache_Clear(PacketCache* cache) {
+	PacketCacheResult result = CacheList_Clear(cache->list);
+	return result;
 }
 
-void PacketCache_Get(PacketCache* cache, PacketCachePacket* input, PacketCachePacket* output) {
-	PacketCacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
-	if (!entry) {
+PacketCacheResult PacketCache_Get(PacketCache* cache, PacketCachePacket* input, PacketCachePacket* output) {
+	PacketCacheEntry* entry = NULL;
+	PacketCacheResult result = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key, &entry);
+	if (result != PCR_Success) {
 		output->op = PCOP_Failure;
-		return;
+		return result;
 	}
 
 	output->op = PCOP_Success;
 	output->valueLen = entry->dataLen;
 	memcpy(output->value, entry->data, output->valueLen);
 
-	CacheList_Promote(cache->list, entry);
+	result = CacheList_Promote(cache->list, entry);
+	return result;
 }
 
-void PacketCache_Set(PacketCache* cache, PacketCachePacket* input) {
-	PacketCacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
+PacketCacheResult PacketCache_Set(PacketCache* cache, PacketCachePacket* input) {
+	PacketCacheEntry* entry = NULL;
+	PacketCacheResult result = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key, &entry);
 	if (entry) {
 		memset(entry->data, 0, entry->dataLen); // clean slate
 		entry->dataLen = entry->dataLen;
 		memcpy(entry->data, input->value, entry->dataLen);
-		CacheList_Promote(cache->list, entry);
+		return CacheList_Promote(cache->list, entry);
 	}
 	else {
-		entry = CacheList_Add(cache->list, input->expiration, input->valueLen, input->value, cache->capacity);
-		CacheHashMap_Set(cache->hashMap, entry, input->keyLen, input->key);
+		result = CacheList_Add(cache->list, input->expiration, input->valueLen, input->value, &entry, cache->capacity);
+		if (result != PCR_Success)
+			return result;
+
+		result = CacheHashMap_Set(cache->hashMap, entry, input->keyLen, input->key);
+		return result;
 	}
 }
 
-void PacketCache_Rem(PacketCache* cache, PacketCachePacket* input) {
-	PacketCacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
-	if (!entry)
-		return;
+PacketCacheResult PacketCache_Rem(PacketCache* cache, PacketCachePacket* input) {
+	PacketCacheEntry* entry = NULL;
+	PacketCacheResult result = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key, &entry);
+	if (result != PCR_Success)
+		return PCR_NotFound;
 
-	CacheHashMap_Rem(cache->hashMap, input->keyLen, input->key);
-	CacheList_Rem(cache->list, entry);
+	result = CacheHashMap_Rem(cache->hashMap, input->keyLen, input->key);
+	if (result != PCR_Success)
+		return result;
+
+	result = CacheList_Rem(cache->list, entry);
+	return result;
 }

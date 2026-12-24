@@ -7,6 +7,15 @@
 
 #include "CachePacket.h"
 
+typedef enum PacketCacheResult {
+	PCR_Success,
+	PCR_NotFound,
+	PCR_MallocFail,
+	PCR_DataTooBig,
+} PacketCacheResult;
+
+#define PCR_MALLOC(T) T* obj = (T*)malloc(sizeof(T)); { if (obj == NULL) return PCR_MallocFail; }
+
 typedef struct PacketCacheEntry
 {
 	struct PacketCacheEntry* prev;
@@ -25,13 +34,13 @@ typedef struct PacketCacheList {
 	size_t count;
 } PacketCacheList;
 
-void CacheList_Init(PacketCacheList* list);
-void CacheList_Clear(PacketCacheList* list);
+PacketCacheResult CacheList_Init(PacketCacheList* list);
+PacketCacheResult CacheList_Clear(PacketCacheList* list);
 
-PacketCacheEntry* CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, size_t targetSize);
-void CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry);
-const unsigned char* CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen);
-bool CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
-void CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
+PacketCacheResult CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, PacketCacheEntry** entry, size_t targetSize);
+PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry);
+PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen, const unsigned char** pData);
+PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
+PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
 
 #endif // PACKETCACHE_LIST_H

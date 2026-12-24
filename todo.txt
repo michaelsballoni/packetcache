@@ -1,12 +1,13 @@
 C packetcache client-and-server-and-self+tests, one EXE to rule them all
 	port big and small
-		add error code returns from all functions in modules that have any error possibilities
 		write self tests run at startup in DEBUG builds
 		develop client + server
+		develop C stress test client
+		add clear verb to server API
 ===
 C# server, packetsharp
 ===
-Compare performance of C vs. C++ vs. C# servers
+Compare performance of C vs. C++ vs. C# servers using C# vs. C stress test clients
 ===
 Document code thorougly
 Update README.MD

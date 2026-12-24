@@ -1,11 +1,12 @@
 #include "pch.h"
 #include "CacheList.h"
 
-void CacheList_Init(PacketCacheList* list) {
+PacketCacheResult CacheList_Init(PacketCacheList* list) {
 	*list = (PacketCacheList){ 0 };
+	return PCR_Success;
 }
 
-void CacheList_Clear(PacketCacheList* list) {
+PacketCacheResult CacheList_Clear(PacketCacheList* list) {
 	PacketCacheEntry* cur = list->head;
 	while (cur) {
 		PacketCacheEntry* next = cur->next;
@@ -13,19 +14,22 @@ void CacheList_Clear(PacketCacheList* list) {
 		cur = next;
 	}
 	*list = (PacketCacheList){ 0 };
+	return PCR_Success;
 }
 
-PacketCacheEntry* CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, size_t targetSize) {
+PacketCacheResult CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, PacketCacheEntry** pEntry, size_t targetSize) {
+	*pEntry = NULL;
+
+	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
+		return PCR_DataTooBig;
+
 	while (list->count > targetSize && list->tail)
 		CacheList_Rem(list, list->tail);
 
-	PacketCacheEntry* new_entry = (PacketCacheEntry*)malloc(sizeof(PacketCacheEntry));
+	PCR_MALLOC(PacketCacheEntry);
+	PacketCacheEntry* new_entry = obj;
 	*new_entry = (PacketCacheEntry){ .lastAccess = time(NULL), .expiration = expiration, .dataLen = dataLen };
-
-	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
-		printf("Data len exceeds cache entry buffer size (add)\n");
-	else
-		memcpy(new_entry->data, data, dataLen);
+	memcpy(new_entry->data, data, dataLen);
 
 	if (list->head)
 	{
@@ -38,10 +42,12 @@ PacketCacheEntry* CacheList_Add(PacketCacheList* list, time_t expiration, size_t
 		list->tail = new_entry;
 
 	++list->count;
-	return new_entry;
+	*pEntry = new_entry;
+
+	return PCR_Success;
 }
 
-void CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry) {
+PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry) {
 	PacketCacheEntry* prev_neighbor = entry->prev;
 	PacketCacheEntry* next_neighbor = entry->next;
 
@@ -64,18 +70,25 @@ void CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry) {
 		list->tail = next_neighbor;
 	else if (prev_neighbor && !prev_neighbor->next)
 		list->tail = prev_neighbor;
+
+	return PCR_Success;
 }
 
-const unsigned char* CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen) {
+PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen, const unsigned char** pData) {
 	*pDataLen = 0;
+	pData = NULL;
+
 	entry->lastAccess = time(NULL);
 	if (list->head != entry)
 		CacheList_Promote(list, entry);
+
 	*pDataLen = entry->dataLen;
-	return entry->data;
+	*pData = entry->data;
+
+	return PCR_Success;
 }
 
-bool CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data) {
+PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data) {
 	memcpy(entry->data, 0, entry->dataLen); // don't leave footprints from old values
 
 	entry->lastAccess = time(NULL);
@@ -83,15 +96,15 @@ bool CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expira
 	entry->dataLen = dataLen;
 
 	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
-		return false;
-	else
-		memcpy(entry->data, data, dataLen);
+		return PCR_DataTooBig;
+
+	memcpy(entry->data, data, dataLen);
 
 	CacheList_Promote(list, entry);
-	return true;
+	return PCR_Success;
 }
 
-void CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry) {
+PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry) {
 	if (list->head == entry)
 		list->head = entry->next;
 
@@ -108,4 +121,5 @@ void CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry) {
 		--list->count;
 
 	free(entry);
+	return PCR_Success;
 }

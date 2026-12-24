@@ -18,6 +18,7 @@ sizeof(unsigned long);  // crc
 typedef enum PacketCacheOp {
 	PCOP_Failure,
 	PCOP_Success,
+	PCOP_NotFound,
 
 	PCOP_Clear,
 

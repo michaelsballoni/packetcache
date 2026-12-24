@@ -11,6 +11,7 @@ namespace packetcache
 	{
 		Failure,
 		Success,
+		NotFound,
 
 		Clear,
 
