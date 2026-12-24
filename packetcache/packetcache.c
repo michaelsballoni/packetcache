@@ -11,21 +11,15 @@ int main(int arc, char* argv[])
         return 0;
     }
 
-    if (strcmp(argv[0], "-t") == 0) {
-        // FORNOW - Run unit tests
-        return 0;
-    }
-
     if (strcmp(argv[0], "-c")) {
         // FORNOW - Unpack host and port
         //          Connect to server
-        //          Interact with server
+        //          Interact with server: get, set, rem, clr
         return 0;
     }
 
     if (strcmp(argv[0], "-s")) {
-        // FORNOW - Unpack port
-        //          Host port
+        // FORNOW - Unpack host and port
         //          Interact with clients
         return 0;
     }

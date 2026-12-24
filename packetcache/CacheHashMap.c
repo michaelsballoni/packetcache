@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "CacheHashMap.h"
 
-CacheEntry* CacheBucket_Get(CacheBucket* bucket, const size_t keyLen, const unsigned char* key) {
+PacketCacheEntry* CacheBucket_Get(PacketCacheBucket* bucket, const size_t keyLen, const unsigned char* key) {
 	while (bucket != NULL) {
 		if (bucket->keyLen == keyLen && memcmp(bucket->key, key, bucket->keyLen) == 0)
 			return bucket->entry;
@@ -11,8 +11,8 @@ CacheEntry* CacheBucket_Get(CacheBucket* bucket, const size_t keyLen, const unsi
 	return NULL;
 }
 
-void CacheBucket_Set(CacheBucket* bucket, CacheEntry* entry, const size_t keyLen, const unsigned char* key) {
-	CacheBucket* tail_bucket = bucket;
+void CacheBucket_Set(PacketCacheBucket* bucket, PacketCacheEntry* entry, const size_t keyLen, const unsigned char* key) {
+	PacketCacheBucket* tail_bucket = bucket;
 	while (bucket != NULL) {
 		if (bucket->keyLen == keyLen && memcmp(bucket->key, key, bucket->keyLen) == 0) {
 			free(bucket->entry);
@@ -23,13 +23,13 @@ void CacheBucket_Set(CacheBucket* bucket, CacheEntry* entry, const size_t keyLen
 		bucket = bucket->next;
 	}
 
-	tail_bucket = (CacheBucket*)malloc(sizeof(CacheBucket));
-	*tail_bucket = (CacheBucket){ .next = NULL, .entry = entry, .keyLen = keyLen };
+	tail_bucket = (PacketCacheBucket*)malloc(sizeof(PacketCacheBucket));
+	*tail_bucket = (PacketCacheBucket){ .next = NULL, .entry = entry, .keyLen = keyLen };
 	memcpy(tail_bucket->key, key, tail_bucket->keyLen);
 }
 
-void CacheBucket_Remove(CacheBucket* bucket, const size_t keyLen, const unsigned char* key) {
-	CacheBucket* prev_bucket = NULL;
+void CacheBucket_Remove(PacketCacheBucket* bucket, const size_t keyLen, const unsigned char* key) {
+	PacketCacheBucket* prev_bucket = NULL;
 	while (bucket != NULL) {
 		if (bucket->keyLen == keyLen && memcmp(bucket->key, key, bucket->keyLen) == 0) {
 			free(bucket->entry);
@@ -88,43 +88,43 @@ static unsigned long HashBytes(unsigned long dataLen, const unsigned char* data)
 	return h;
 }
 
-void CacheHashMap_Init(CacheHashMap* hash, size_t capacity) {
+void CacheHashMap_Init(PacketCacheHashMap* hash, size_t capacity) {
 	hash->bucketCount = capacity;
 
-	size_t hash_bucket_memsize = sizeof(CacheBucket) * hash->bucketCount;
-	hash->buckets = (CacheBucket*)malloc(hash_bucket_memsize);
+	size_t hash_bucket_memsize = sizeof(PacketCacheBucket) * hash->bucketCount;
+	hash->buckets = (PacketCacheBucket*)malloc(hash_bucket_memsize);
 	memset((void*)hash->buckets, 0, hash_bucket_memsize);
 }
 
-void CacheHashMap_Clear(CacheHashMap* hash) {
+void CacheHashMap_Clear(PacketCacheHashMap* hash) {
 	for (size_t b = 0; b < hash->bucketCount; ++b) {
-		CacheBucket* bucket = hash->buckets[b].next;
+		PacketCacheBucket* bucket = hash->buckets[b].next;
 		while (bucket) {
-			CacheBucket* next = bucket->next;
+			PacketCacheBucket* next = bucket->next;
 			free(bucket);
-			bucket = bucket->next;
+			bucket = next;
 		}
 	}
 
-	size_t hash_bucket_memsize = sizeof(CacheBucket) * hash->bucketCount;
+	size_t hash_bucket_memsize = sizeof(PacketCacheBucket) * hash->bucketCount;
 	memset((void*)hash->buckets, 0, hash_bucket_memsize);
 }
 
-inline CacheBucket* CacheHashMap_GetBucket(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
+inline PacketCacheBucket* CacheHashMap_GetBucket(PacketCacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
 	return &hash->buckets[HashBytes((unsigned long)keyLen, key) % hash->bucketCount];
 }
 
-CacheEntry* CacheHashMap_Get(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
-	CacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
+PacketCacheEntry* CacheHashMap_Get(PacketCacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
+	PacketCacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
 	return CacheBucket_Get(bucket, keyLen, key);
 }
 
-void CacheHashMap_Set(CacheHashMap* hash, CacheEntry* entry, const size_t keyLen, const unsigned char* key) {
-	CacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
+void CacheHashMap_Set(PacketCacheHashMap* hash, PacketCacheEntry* entry, const size_t keyLen, const unsigned char* key) {
+	PacketCacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
 	CacheBucket_Set(bucket, entry, keyLen, key);
 }
 
-void CacheHashMap_Rem(CacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
-	CacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
+void CacheHashMap_Rem(PacketCacheHashMap* hash, const size_t keyLen, const unsigned char* key) {
+	PacketCacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
 	CacheBucket_Remove(bucket, keyLen, key);
 }

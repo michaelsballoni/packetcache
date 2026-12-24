@@ -1,7 +1,10 @@
-C packetcache client-and-server with burned in self-tests, one EXE to rule them all
+C packetcache client-and-server-and-self+tests, one EXE to rule them all
 	port big and small
-		get it to build
-		write self tests
+		get project to build with all warnings as errors
+		add format number byte to packet struct / IO
+		validate given lengths when parsing packets
+		add error code returns from all functions in modules that have any error possibilities
+		write self tests run at startup in DEBUG builds
 		develop client + server
 ===
 C# server, packetsharp

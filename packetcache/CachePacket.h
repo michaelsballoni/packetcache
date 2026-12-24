@@ -29,7 +29,7 @@ typedef enum PacketCacheOp {
 	PCOP_ClearStats,
 } PacketCacheOp;
 
-typedef struct CachePacket
+typedef struct PacketCachePacket
 {
 	PacketCacheOp op;
 	time_t expiration;
@@ -39,16 +39,16 @@ typedef struct CachePacket
 
 	size_t valueLen;
 	unsigned char value[PACKETCACHE_MAX_PACKET_SIZE];
-} CachePacket;
+} PacketCachePacket;
 
-inline void CachePacket_Init(CachePacket* packet) {
-	*packet = (CachePacket){ 0 };
+inline void CachePacket_Init(PacketCachePacket* packet) {
+	*packet = (PacketCachePacket){ 0 };
 }
 
 // pack the packet data into the output byte array, ready for sending
-const char* CachePacket_Pack(CachePacket* p, unsigned char* output, size_t* outputLen);
+const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t* outputLen);
 
 // given a byte array, parse the packet fields out into the output packet
-const char* CachePacket_Parse(const unsigned char* input, size_t inpuLen, CachePacket* p);
+const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, PacketCachePacket* p);
 
 #endif // PACKETCACHE_PACKET

@@ -8,7 +8,7 @@ unsigned long CrcBytes(const unsigned char* data, unsigned long dataLen) {
 	return crc32(crc, data, dataLen);
 }
 
-const char* CachePacket_Pack(CachePacket* p, unsigned char* output, size_t* outputLen) {
+const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t* outputLen) {
 	*outputLen = 0;
 
 	if ((PACKETCACHE_MIN_PACKET_SIZE + p->keyLen + p->valueLen) > PACKETCACHE_MAX_PACKET_SIZE)
@@ -48,7 +48,7 @@ const char* CachePacket_Pack(CachePacket* p, unsigned char* output, size_t* outp
 	return NULL;
 }
 
-const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, CachePacket* p) {
+const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, PacketCachePacket* p) {
 	CachePacket_Init(p);
 
 	if (inputLen < PACKETCACHE_MIN_PACKET_SIZE)

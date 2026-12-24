@@ -4,10 +4,10 @@
 void PacketCache_Init(PacketCache* cache, size_t capacity) {
 	cache->capacity = capacity;
 
-	cache->list = (CacheList*)malloc(sizeof(CacheList));
+	cache->list = (PacketCacheList*)malloc(sizeof(PacketCacheList));
 	CacheList_Init(cache->list);
 
-	cache->hashMap = (CacheHashMap*)malloc(sizeof(CacheHashMap));
+	cache->hashMap = (PacketCacheHashMap*)malloc(sizeof(PacketCacheHashMap));
 	CacheHashMap_Init(cache->hashMap, capacity);
 }
 
@@ -15,8 +15,8 @@ void PacketCache_Clear(PacketCache* cache) {
 	CacheList_Clear(cache->list);
 }
 
-void PacketCache_Get(PacketCache* cache, CachePacket* input, CachePacket* output) {
-	CacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
+void PacketCache_Get(PacketCache* cache, PacketCachePacket* input, PacketCachePacket* output) {
+	PacketCacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
 	if (!entry) {
 		output->op = PCOP_Failure;
 		return;
@@ -29,8 +29,8 @@ void PacketCache_Get(PacketCache* cache, CachePacket* input, CachePacket* output
 	CacheList_Promote(cache->list, entry);
 }
 
-void PacketCache_Set(PacketCache* cache, CachePacket* input) {
-	CacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
+void PacketCache_Set(PacketCache* cache, PacketCachePacket* input) {
+	PacketCacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
 	if (entry) {
 		memset(entry->data, 0, entry->dataLen); // clean slate
 		entry->dataLen = entry->dataLen;
@@ -43,8 +43,8 @@ void PacketCache_Set(PacketCache* cache, CachePacket* input) {
 	}
 }
 
-void PacketCache_Rem(PacketCache* cache, CachePacket* input) {
-	CacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
+void PacketCache_Rem(PacketCache* cache, PacketCachePacket* input) {
+	PacketCacheEntry* entry = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key);
 	if (!entry)
 		return;
 
