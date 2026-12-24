@@ -4,6 +4,7 @@ C packetcache client-and-server-and-self+tests, one EXE to rule them all
 		develop client + server
 		develop C stress test client
 		add clear verb to server API
+		honor expiration in get, use lastAccess or remove
 ===
 C# server, packetsharp
 ===

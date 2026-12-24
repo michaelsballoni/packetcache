@@ -35,10 +35,10 @@ typedef struct PacketCachePacket
 	PacketCacheOp op;
 	time_t expiration;
 
-	size_t keyLen;
+	unsigned short keyLen;
 	unsigned char key[PACKETCACHE_MAX_PACKET_SIZE];
 
-	size_t valueLen;
+	unsigned short valueLen;
 	unsigned char value[PACKETCACHE_MAX_PACKET_SIZE];
 } PacketCachePacket;
 

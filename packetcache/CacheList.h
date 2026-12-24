@@ -12,9 +12,21 @@ typedef enum PacketCacheResult {
 	PCR_NotFound,
 	PCR_MallocFail,
 	PCR_DataTooBig,
+	PCR_AssertionFailure,
 } PacketCacheResult;
 
-#define PCR_MALLOC(T) T* obj = (T*)malloc(sizeof(T)); { if (obj == NULL) return PCR_MallocFail; }
+#define PCR_MALLOC(T) \
+	T* obj = (T*)malloc(sizeof(T)); \
+	{ if (obj == NULL) return PCR_MallocFail; }
+
+#define PCR_ASSERT(val, desired) \
+	{ \
+		PacketCacheResult result = (val); \
+		if (result != desired) { \
+			printf("Assertion Failure: %d is not %d; %s line %d\n", (int)result, (int)desired, __FILE__, __LINE__); \
+			return PCR_AssertionFailure; \
+		} \
+	}
 
 typedef struct PacketCacheEntry
 {
@@ -24,8 +36,10 @@ typedef struct PacketCacheEntry
 	time_t expiration;
 	time_t lastAccess;
 
-	size_t dataLen;
-	unsigned char data[PACKETCACHE_MAX_PACKET_SIZE];
+	unsigned short keyLen;
+	unsigned short valueLen;
+
+	unsigned char data[PACKETCACHE_MAX_PACKET_SIZE]; // key + value
 } PacketCacheEntry;
 
 typedef struct PacketCacheList {
@@ -37,10 +51,27 @@ typedef struct PacketCacheList {
 PacketCacheResult CacheList_Init(PacketCacheList* list);
 PacketCacheResult CacheList_Clear(PacketCacheList* list);
 
-PacketCacheResult CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, PacketCacheEntry** entry, size_t targetSize);
+PacketCacheResult CacheList_AddEntry
+(
+	PacketCacheList* list, 
+	time_t expiration, 
+	unsigned short keyLen,
+	const unsigned char* key,
+	unsigned short valueLen,
+	const unsigned char* value,
+	PacketCacheEntry** entry
+);
 PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry);
-PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen, const unsigned char** pData);
-PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
+PacketCacheResult CacheList_SetValue
+(
+	PacketCacheList* list, 
+	PacketCacheEntry* entry, 
+	unsigned short valueLen,
+	const unsigned char* value
+); // returns false if value is too big
 PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
+
+// FORNOW
+//PacketCacheResult CacheList_SelfTest();
 
 #endif // PACKETCACHE_LIST_H

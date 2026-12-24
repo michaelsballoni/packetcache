@@ -17,19 +17,31 @@ PacketCacheResult CacheList_Clear(PacketCacheList* list) {
 	return PCR_Success;
 }
 
-PacketCacheResult CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, PacketCacheEntry** pEntry, size_t targetSize) {
+PacketCacheResult CacheList_AddEntry
+(
+	PacketCacheList* list, 
+	time_t expiration, 
+	unsigned short keyLen,
+	const unsigned char* key,
+	unsigned short dataLen,
+	const unsigned char* data,
+	PacketCacheEntry** pEntry
+) {
 	*pEntry = NULL;
 
-	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
+	if (keyLen + dataLen > PACKETCACHE_MAX_PACKET_SIZE)
 		return PCR_DataTooBig;
-
-	while (list->count > targetSize && list->tail)
-		CacheList_Rem(list, list->tail);
 
 	PCR_MALLOC(PacketCacheEntry);
 	PacketCacheEntry* new_entry = obj;
-	*new_entry = (PacketCacheEntry){ .lastAccess = time(NULL), .expiration = expiration, .dataLen = dataLen };
-	memcpy(new_entry->data, data, dataLen);
+	*new_entry = (PacketCacheEntry){ 
+		.lastAccess = time(NULL), 
+		.expiration = expiration, 
+		.keyLen = keyLen, 
+		.valueLen = dataLen 
+	};
+	memcpy(new_entry->data, key, keyLen);
+	memcpy(new_entry->data + keyLen, data, dataLen);
 
 	if (list->head)
 	{
@@ -74,31 +86,16 @@ PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* ent
 	return PCR_Success;
 }
 
-PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen, const unsigned char** pData) {
-	*pDataLen = 0;
-	pData = NULL;
-
-	entry->lastAccess = time(NULL);
-	if (list->head != entry)
-		CacheList_Promote(list, entry);
-
-	*pDataLen = entry->dataLen;
-	*pData = entry->data;
-
-	return PCR_Success;
-}
-
-PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data) {
-	memcpy(entry->data, 0, entry->dataLen); // don't leave footprints from old values
-
-	entry->lastAccess = time(NULL);
-	entry->expiration = expiration;
-	entry->dataLen = dataLen;
-
-	if (dataLen > PACKETCACHE_MAX_PACKET_SIZE)
+PacketCacheResult CacheList_SetValue(PacketCacheList* list, PacketCacheEntry* entry, unsigned short dataLen, const unsigned char* data) {
+	if (entry->keyLen + dataLen > PACKETCACHE_MAX_PACKET_SIZE)
 		return PCR_DataTooBig;
 
-	memcpy(entry->data, data, dataLen);
+	memcpy(entry->data + entry->keyLen, 0, entry->valueLen); // don't leave footprints from old values, leave key alone
+
+	entry->lastAccess = time(NULL);
+
+	entry->valueLen = dataLen;
+	memcpy(entry->data + entry->keyLen, data, entry->valueLen);
 
 	CacheList_Promote(list, entry);
 	return PCR_Success;
@@ -120,6 +117,32 @@ PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry) 
 	if (list->count > 0)
 		--list->count;
 
+	memcpy(entry->data, 0, entry->keyLen + entry->valueLen); // don't leave footprints from old values
 	free(entry);
 	return PCR_Success;
 }
+
+/*
+PacketCacheResult CacheList_Init(PacketCacheList* list);
+PacketCacheResult CacheList_Clear(PacketCacheList* list);
+
+PacketCacheResult CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, PacketCacheEntry** entry, size_t targetSize);
+PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry);
+PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen, const unsigned char** pData);
+PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
+PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
+*/
+/* FORNOW
+PacketCacheResult CacheList_SelfTest() {
+	PCR_MALLOC(PacketCacheList);
+	PacketCacheList* list = obj;
+
+	PCR_ASSERT(CacheList_Init(list), PCR_Success);
+	PCR_ASSERT(CacheList_Clear(list), PCR_Success);
+
+	PCR_ASSERT(CacheList_Init(list), PCR_Success);
+	// FORNOW PacketCacheEntry* entry = NULL;
+	// FORNOW PCR_ASSERT(CacheList_AddEntry(list, 3600, 3, "123", &entry));
+	return PCR_Success;
+}
+*/

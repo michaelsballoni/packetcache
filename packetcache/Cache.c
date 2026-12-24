@@ -30,8 +30,8 @@ PacketCacheResult PacketCache_Get(PacketCache* cache, PacketCachePacket* input, 
 	}
 
 	output->op = PCOP_Success;
-	output->valueLen = entry->dataLen;
-	memcpy(output->value, entry->data, output->valueLen);
+	output->valueLen = entry->valueLen;
+	memcpy(output->value, entry->data + entry->keyLen, output->valueLen);
 
 	result = CacheList_Promote(cache->list, entry);
 	return result;
@@ -41,19 +41,43 @@ PacketCacheResult PacketCache_Set(PacketCache* cache, PacketCachePacket* input) 
 	PacketCacheEntry* entry = NULL;
 	PacketCacheResult result = CacheHashMap_Get(cache->hashMap, input->keyLen, input->key, &entry);
 	if (entry) {
-		memset(entry->data, 0, entry->dataLen); // clean slate
-		entry->dataLen = entry->dataLen;
-		memcpy(entry->data, input->value, entry->dataLen);
+		if (entry->keyLen + input->valueLen > PACKETCACHE_MAX_PACKET_SIZE)
+			return PCR_DataTooBig;
+
+		memset(entry->data + entry->keyLen, 0, entry->valueLen); // clean slate, leave key alone
+		entry->valueLen = input->valueLen;
+		memcpy(entry->data + entry->keyLen, input->value, entry->valueLen);
 		return CacheList_Promote(cache->list, entry);
 	}
-	else {
-		result = CacheList_Add(cache->list, input->expiration, input->valueLen, input->value, &entry, cache->capacity);
+
+	while (cache->list->count > cache->capacity && cache->list->tail) {
+		PacketCacheEntry* tail_entry = cache->list->tail;
+
+		result = CacheHashMap_Rem(cache->hashMap, tail_entry->keyLen, tail_entry->data);
 		if (result != PCR_Success)
 			return result;
 
-		result = CacheHashMap_Set(cache->hashMap, entry, input->keyLen, input->key);
-		return result;
+		result = CacheList_Rem(cache->list, tail_entry);
+		if (result != PCR_Success)
+			return result;
 	}
+
+	result = 
+		CacheList_AddEntry
+		(
+			cache->list, 
+			input->expiration, 
+			input->keyLen, 
+			input->key, 
+			input->valueLen, 
+			input->value, 
+			&entry
+		);
+	if (result != PCR_Success)
+		return result;
+
+	result = CacheHashMap_Set(cache->hashMap, entry, input->keyLen, input->key);
+	return result;
 }
 
 PacketCacheResult PacketCache_Rem(PacketCache* cache, PacketCachePacket* input) {
