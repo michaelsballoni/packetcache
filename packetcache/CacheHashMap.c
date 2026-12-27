@@ -56,6 +56,64 @@ static PacketCacheResult CacheBucket_Remove(PacketCacheBucket* bucket, const siz
 	return PCR_NotFound;
 }
 
+static PacketCacheResult CacheBucket_SelfTest(void) {
+	printf("CacheBucket_SelfTest...\n");
+
+	PacketCacheBucket bucket;
+	memset(&bucket, 0, sizeof(bucket));
+
+	const char* test_key = "foobar";
+	size_t test_len = strlen(test_key);
+	
+	PacketCacheEntry* get_entry = NULL;
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len, (const unsigned char*)test_key, &get_entry), PCR_NotFound);
+
+	PacketCacheEntry* set_entry = NULL;
+	{
+		PCR_MALLOC(PacketCacheEntry);
+		set_entry = obj;
+	}
+	memset(&set_entry, 0, sizeof(PacketCacheEntry));
+	set_entry->keyLen = (unsigned short)test_len;
+	memcpy(set_entry->data, test_key, test_len);
+	PCR_ASSERT(CacheBucket_Set(&bucket, set_entry, test_len, (const unsigned char*)test_key), PCR_Success);
+
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len, (const unsigned char*)test_key, &get_entry), PCR_Success);
+	PacketCacheResult get_result = get_entry == set_entry ? PCR_Success : PCR_AssertionFailure;
+	PCR_ASSERT(get_result, PCR_Success);
+
+	const char* test_key2 = "bletmonkey";
+	size_t test_len2 = strlen(test_key2);
+	PacketCacheEntry* get_entry2 = NULL;
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len2, (const unsigned char*)test_key2, &get_entry2), PCR_NotFound);
+
+	PacketCacheEntry* set_entry2 = NULL;
+	{
+		PCR_MALLOC(PacketCacheEntry);
+		set_entry2 = obj;
+	}
+	memset(&set_entry2, 0, sizeof(PacketCacheEntry));
+	set_entry->keyLen = (unsigned short)test_len2;
+	memcpy(set_entry->data, test_key2, test_len2);
+	PCR_ASSERT(CacheBucket_Set(&bucket, set_entry2, test_len2, (const unsigned char*)test_key2), PCR_Success);
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len, (const unsigned char*)test_key, &get_entry), PCR_Success);
+	get_result = get_entry == set_entry ? PCR_Success : PCR_AssertionFailure;
+	PCR_ASSERT(get_result, PCR_Success);
+
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len2, (const unsigned char*)test_key2, &get_entry2), PCR_Success);
+	PacketCacheResult get_result2 = get_entry2 == set_entry2 ? PCR_Success : PCR_AssertionFailure;
+	PCR_ASSERT(get_result2, PCR_Success);
+
+	PCR_ASSERT(CacheBucket_Remove(&bucket, test_len2, (const unsigned char*)test_key2), PCR_Success);
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len2, (const unsigned char*)test_key2, &get_entry2), PCR_NotFound);
+
+	PCR_ASSERT(CacheBucket_Remove(&bucket, test_len, (const unsigned char*)test_key), PCR_Success);
+	PCR_ASSERT(CacheBucket_Get(&bucket, test_len, (const unsigned char*)test_key, &get_entry), PCR_NotFound);
+
+	printf("...CacheBucket_SelfTest completes\n");
+	return PCR_Success;
+}
+
 // Cloned from smasher MurmurHash2.  More info: https://en.wikipedia.org/wiki/MurmurHash
 static unsigned long HashBytes(unsigned long dataLen, const unsigned char* data) {
 	const unsigned long m = 0x5bd1e995;
@@ -142,4 +200,63 @@ PacketCacheResult CacheHashMap_Rem(PacketCacheHashMap* hash, const size_t keyLen
 	PacketCacheBucket* bucket = CacheHashMap_GetBucket(hash, keyLen, key);
 	PacketCacheResult result = CacheBucket_Remove(bucket, keyLen, key);
 	return result;
+}
+
+PacketCacheResult CacheHashMap_SelfTest(void) {
+#ifdef _DEBUG
+	CacheList_SelfTest();
+	CacheBucket_SelfTest();
+
+	printf("CacheHashMap_SelfTest...\n");
+
+	PacketCacheHashMap hash;
+	CacheHashMap_Init(&hash, 2);
+
+	const char* test_key = "foobar";
+	size_t test_len = strlen(test_key);
+
+	PacketCacheEntry* get_entry = NULL;
+	PCR_ASSERT(CacheHashMap_Get(&hash, test_len, (const unsigned char*)test_key, &get_entry), PCR_NotFound);
+
+	PacketCacheEntry* set_entry = NULL;
+	{
+		PCR_MALLOC(PacketCacheEntry);
+		set_entry = obj;
+	}
+	memset(&set_entry, 0, sizeof(PacketCacheEntry));
+	set_entry->keyLen = (unsigned short)test_len;
+	memcpy(set_entry->data, test_key, test_len);
+	PCR_ASSERT(CacheHashMap_Set(&hash, set_entry, test_len, (const unsigned char*)test_key), PCR_Success);
+	PCR_ASSERT(CacheHashMap_Get(&hash, test_len, (const unsigned char*)test_key, &get_entry), PCR_Success);
+	PacketCacheResult get_result = get_entry == set_entry ? PCR_Success : PCR_AssertionFailure;
+	PCR_ASSERT(get_result, PCR_Success);
+
+	const char* test_key2 = "bletmonkey";
+	size_t test_len2 = strlen(test_key2);
+	PacketCacheEntry* set_entry2 = NULL;
+	{
+		PCR_MALLOC(PacketCacheEntry);
+		set_entry2 = obj;
+	}
+	memset(&set_entry2, 0, sizeof(PacketCacheEntry));
+	set_entry2->keyLen = (unsigned short)test_len2;
+	memcpy(set_entry2->data, test_key2, test_len2);
+	PacketCacheEntry* get_entry2 = NULL;
+	PCR_ASSERT(CacheHashMap_Get(&hash, test_len2, (const unsigned char*)test_key2, &get_entry2), PCR_NotFound);
+	PCR_ASSERT(CacheHashMap_Set(&hash, set_entry2, test_len2, (const unsigned char*)test_key2), PCR_Success);
+	PCR_ASSERT(CacheHashMap_Get(&hash, test_len2, (const unsigned char*)test_key2, &get_entry2), PCR_Success);
+	PacketCacheResult get_result2 = get_entry2 == set_entry2 ? PCR_Success : PCR_AssertionFailure;
+	PCR_ASSERT(get_result2, PCR_Success);
+
+	PCR_ASSERT(CacheHashMap_Rem(&hash, test_len2, (const unsigned char*)test_key2), PCR_Success);
+	PCR_ASSERT(CacheHashMap_Rem(&hash, test_len2, (const unsigned char*)test_key2), PCR_NotFound);
+	PCR_ASSERT(CacheHashMap_Get(&hash, test_len, (const unsigned char*)test_key, &get_entry), PCR_Success);
+	get_result = get_entry == set_entry ? PCR_Success : PCR_AssertionFailure;
+	PCR_ASSERT(get_result, PCR_Success);
+
+	CacheHashMap_Clear(&hash);
+	PCR_ASSERT(CacheHashMap_Get(&hash, test_len, (const unsigned char*)test_key, &get_entry), PCR_NotFound);
+	printf("...CacheHashMap_SelfTest completes\n");
+#endif
+	return PCR_Success;
 }

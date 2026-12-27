@@ -132,17 +132,31 @@ PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* ent
 PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
 PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
 */
-/* FORNOW
-PacketCacheResult CacheList_SelfTest() {
-	PCR_MALLOC(PacketCacheList);
-	PacketCacheList* list = obj;
 
-	PCR_ASSERT(CacheList_Init(list), PCR_Success);
-	PCR_ASSERT(CacheList_Clear(list), PCR_Success);
+PacketCacheResult CacheList_SelfTest(void) {
+#ifdef _DEBUG
+	PacketCacheList list;
+	PCR_ASSERT(CacheList_Init(&list), PCR_Success);
+	PCR_ASSERT(CacheList_Clear(&list), PCR_Success);
 
-	PCR_ASSERT(CacheList_Init(list), PCR_Success);
-	// FORNOW PacketCacheEntry* entry = NULL;
-	// FORNOW PCR_ASSERT(CacheList_AddEntry(list, 3600, 3, "123", &entry));
+	PCR_ASSERT(CacheList_Init(&list), PCR_Success);
+
+	const char* test_key = "foobar";
+	unsigned short test_key_len = (unsigned short)strlen(test_key);
+
+	const char* test_value = "value1";
+	unsigned short test_value_len = (unsigned short)strlen(test_value);
+
+	PacketCacheEntry* entry = NULL;
+	PCR_ASSERT(CacheList_AddEntry(&list, 3600, test_key_len, (const unsigned char*)test_key, test_value_len, (const unsigned char*)test_value, &entry), PCR_Success);
+
+	const char* test_value2 = "value2";
+	unsigned short test_value_len2 = (unsigned short)strlen(test_value2);
+	PCR_ASSERT(CacheList_SetValue(&list, entry, test_value_len2, (const unsigned char*)test_value2), PCR_Success);
+
+	PCR_ASSERT(CacheList_Rem(&list, entry), PCR_Success);
+
+	PCR_ASSERT(CacheList_Clear(&list), PCR_Success);
+#endif
 	return PCR_Success;
 }
-*/

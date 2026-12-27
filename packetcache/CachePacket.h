@@ -44,5 +44,5 @@ inline void CachePacket_Init(PacketCachePacket* packet) {
 // pack the packet data into the output byte array, ready for sending
 const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t* outputLen);
 
-// given a byte array, parse the packet fields out into the output packet
+// given a byte array from a recvd packet, parse fields out into the output packet
 const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, PacketCachePacket* p);

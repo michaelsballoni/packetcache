@@ -222,6 +222,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="CacheUtils.h" />
     <ClInclude Include="PacketCache.h" />
     <ClInclude Include="CacheHashMap.h" />
     <ClInclude Include="CacheList.h" />

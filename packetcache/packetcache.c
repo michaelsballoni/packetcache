@@ -103,6 +103,14 @@ PacketCacheResult PacketCache_Rem(PacketCache* cache, const PacketCachePacket* i
 
 PacketCacheResult PacketCache_SelfTest(void) {
 #ifdef _DEBUG
+	PacketCacheResult result = CacheList_SelfTest();
+	if (result != PCR_Success)
+		return result;
+
+	result = CacheHashMap_SelfTest();
+	if (result != PCR_Success)
+		return result;
+
 	printf("PacketCache_SelfTest...\n");
 
 	printf("invalid init...\n");
