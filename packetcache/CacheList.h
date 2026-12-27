@@ -2,8 +2,7 @@
 /// A doubly-linked list of cache entries
 /// This classes manages data going in and out of the cache
 /// </summary>
-#ifndef PACKETCACHE_LIST_H
-#define PACKETCACHE_LIST_H
+#pragma once
 
 #include "CachePacket.h"
 
@@ -13,12 +12,15 @@ typedef enum PacketCacheResult {
 	PCR_MallocFail,
 	PCR_DataTooBig,
 	PCR_AssertionFailure,
+	PCR_InvalidParam,
+	PCR_InvalidResponse,
 } PacketCacheResult;
 
 #define PCR_MALLOC(T) \
 	T* obj = (T*)malloc(sizeof(T)); \
 	{ if (obj == NULL) return PCR_MallocFail; }
 
+#ifdef _DEBUG
 #define PCR_ASSERT(val, desired) \
 	{ \
 		PacketCacheResult result = (val); \
@@ -27,6 +29,7 @@ typedef enum PacketCacheResult {
 			return PCR_AssertionFailure; \
 		} \
 	}
+#endif
 
 typedef struct PacketCacheEntry
 {
@@ -73,5 +76,3 @@ PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
 
 // FORNOW
 //PacketCacheResult CacheList_SelfTest();
-
-#endif // PACKETCACHE_LIST_H

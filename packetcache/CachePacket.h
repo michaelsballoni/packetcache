@@ -1,7 +1,4 @@
-#ifndef PACKETCACHE_PACKET
-#define PACKETCACHE_PACKET
-
-#include <time.h>
+#pragma once
 
 #define PACKETCACHE_MIN_PACKET_SIZE (15U)
 /*
@@ -16,18 +13,16 @@ sizeof(unsigned long);  // crc
 // https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet
 
 typedef enum PacketCacheOp {
-	PCOP_Failure,
-	PCOP_Success,
-	PCOP_NotFound,
-
-	PCOP_Clear,
-
 	PCOP_Get,
 	PCOP_Put,
 	PCOP_Delete,
-
+	PCOP_Clear,
 	PCOP_GetStats,
 	PCOP_ClearStats,
+
+	PCOP_Success,
+	PCOP_NotFound,
+	PCOP_Failure,
 } PacketCacheOp;
 
 typedef struct PacketCachePacket
@@ -51,5 +46,3 @@ const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t
 
 // given a byte array, parse the packet fields out into the output packet
 const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, PacketCachePacket* p);
-
-#endif // PACKETCACHE_PACKET

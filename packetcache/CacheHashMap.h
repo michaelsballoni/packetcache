@@ -1,5 +1,4 @@
-#ifndef PACKETCACHE_HASH_H
-#define PACKETCACHE_HASH_H
+#pragma once
 
 #include "CacheList.h"
 
@@ -22,5 +21,3 @@ PacketCacheResult CacheHashMap_Clear(PacketCacheHashMap* hash);
 PacketCacheResult CacheHashMap_Get(PacketCacheHashMap* hash, const size_t keyLen, const unsigned char* key, PacketCacheEntry** pEntry);
 PacketCacheResult CacheHashMap_Set(PacketCacheHashMap* hash, PacketCacheEntry* entry, const size_t keyLen, const unsigned char* key);
 PacketCacheResult CacheHashMap_Rem(PacketCacheHashMap* hash, const size_t keyLen, const unsigned char* key);
-
-#endif // PACKETCACHE_HASH_H

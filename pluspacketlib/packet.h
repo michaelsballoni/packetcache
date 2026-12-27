@@ -9,18 +9,16 @@ namespace packetcache
 
 	enum class cache_op
 	{
-		Failure,
-		Success,
-		NotFound,
-
-		Clear,
-
 		Get,
 		Put,
 		Delete,
-
+		Clear,
 		GetStats,
 		ClearStats,
+
+		Success,
+		NotFound,
+		Failure,
 	};
 
 	// https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet

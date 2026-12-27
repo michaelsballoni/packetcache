@@ -1,5 +1,4 @@
-#ifndef PCH_H
-#define PCH_H
+#pragma once
 
 #pragma warning(disable : 4820)
 #pragma warning(disable : 4668)
@@ -18,5 +17,3 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
-
-#endif // PCH_H

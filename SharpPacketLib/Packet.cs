@@ -10,18 +10,16 @@ namespace packetcache
 
     internal enum CacheOp
     {
-		Failure,
+        Get,
+        Put,
+        Delete,
+        Clear,
+        GetStats,
+        ClearStats,
+
         Success,
         NotFound,
-
-        Clear,
-
-		Get,
-		Put,
-		Delete,
-
-		GetStats,
-		ClearStats,
+        Failure,
 	};
 
     internal sealed class Packet : IDisposable
