@@ -1,18 +1,11 @@
 #pragma once
 
 #include "CacheList.h"
-
-typedef struct PacketCacheBucket {
-	struct PacketCacheBucket* next;
-	PacketCacheEntry* entry;
-
-	size_t keyLen;
-	unsigned char key[PACKETCACHE_MAX_PACKET_SIZE];
-} PacketCacheBucket;
+#include "CacheBucket.h"
 
 typedef struct PacketCacheHashMap {
 	size_t bucketCount;
-	PacketCacheBucket* buckets;
+	PacketCacheBucket** buckets;
 } PacketCacheHashMap;
 
 PacketCacheResult CacheHashMap_Init(PacketCacheHashMap* hash, size_t capacity);
