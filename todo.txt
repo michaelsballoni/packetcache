@@ -1,6 +1,7 @@
 C packetcache client-and-server-and-self+tests, one EXE to rule them all
 	port big and small
 		debug with self tests
+			bucket self test second remove doesn't seem right
 		develop C client + server
 		develop C stress test client
 		add clear verb to server API
