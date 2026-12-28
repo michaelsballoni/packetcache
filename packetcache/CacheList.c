@@ -32,8 +32,9 @@ PacketCacheResult CacheList_AddEntry
 	if (keyLen + dataLen > PACKETCACHE_MAX_PACKET_SIZE)
 		return PCR_DataTooBig;
 
-	PCR_MALLOC(PacketCacheEntry);
-	PacketCacheEntry* new_entry = obj;
+	PacketCacheEntry* new_entry = (PacketCacheEntry*)malloc(sizeof(PacketCacheEntry));
+	if (new_entry == NULL)
+		return PCR_MallocFail;
 	*new_entry = (PacketCacheEntry){ 
 		.lastAccess = time(NULL), 
 		.expiration = expiration, 
@@ -53,6 +54,9 @@ PacketCacheResult CacheList_AddEntry
 	if (!list->tail)
 		list->tail = new_entry;
 
+	assert(new_entry->prev != new_entry);
+	assert(new_entry->next != new_entry);
+
 	++list->count;
 	*pEntry = new_entry;
 
@@ -60,28 +64,29 @@ PacketCacheResult CacheList_AddEntry
 }
 
 PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry) {
-	PacketCacheEntry* prev_neighbor = entry->prev;
-	PacketCacheEntry* next_neighbor = entry->next;
+	if (entry->prev)
+		entry->prev->next = entry->next;
 
-	if (prev_neighbor)
-		prev_neighbor->next = next_neighbor;
+	if (entry->next)
+		entry->next->prev = entry->prev;
 
-	if (next_neighbor)
-		next_neighbor->prev = prev_neighbor;
-
-	if (list->head)
+	if (list->head != list->head)
 	{
 		list->head->prev = entry;
 
 		entry->next = list->head;
 		entry->prev = NULL;
-	}
-	list->head = entry;
 
-	if (next_neighbor && !next_neighbor->next)
-		list->tail = next_neighbor;
-	else if (prev_neighbor && !prev_neighbor->next)
-		list->tail = prev_neighbor;
+		list->head = entry;
+	}
+
+	if (entry->next && !entry->next->next)
+		list->tail = entry->next;
+	else if (entry->prev && !entry->prev->next)
+		list->tail = entry->prev;
+
+	assert(entry->prev != entry);
+	assert(entry->next != entry);
 
 	return PCR_Success;
 }
@@ -90,7 +95,7 @@ PacketCacheResult CacheList_SetValue(PacketCacheList* list, PacketCacheEntry* en
 	if (entry->keyLen + dataLen > PACKETCACHE_MAX_PACKET_SIZE)
 		return PCR_DataTooBig;
 
-	memcpy(entry->data + entry->keyLen, 0, entry->valueLen); // don't leave footprints from old values, leave key alone
+	memset(entry->data + entry->keyLen, 0, entry->valueLen); // don't leave footprints from old values, leave key alone
 
 	entry->lastAccess = time(NULL);
 
@@ -117,24 +122,14 @@ PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry) 
 	if (list->count > 0)
 		--list->count;
 
-	memcpy(entry->data, 0, entry->keyLen + entry->valueLen); // don't leave footprints from old values
+	memset(entry->data, 0, entry->keyLen + entry->valueLen); // don't leave footprints from old values
 	free(entry);
 	return PCR_Success;
 }
 
-/*
-PacketCacheResult CacheList_Init(PacketCacheList* list);
-PacketCacheResult CacheList_Clear(PacketCacheList* list);
-
-PacketCacheResult CacheList_Add(PacketCacheList* list, time_t expiration, size_t dataLen, const unsigned char* data, PacketCacheEntry** entry, size_t targetSize);
-PacketCacheResult CacheList_Promote(PacketCacheList* list, PacketCacheEntry* entry);
-PacketCacheResult CacheList_GetData(PacketCacheList* list, PacketCacheEntry* entry, size_t* pDataLen, const unsigned char** pData);
-PacketCacheResult CacheList_Set(PacketCacheList* list, PacketCacheEntry* entry, time_t expiration, size_t dataLen, const unsigned char* data); // returns false if data is too big
-PacketCacheResult CacheList_Rem(PacketCacheList* list, PacketCacheEntry* entry);
-*/
-
 PacketCacheResult CacheList_SelfTest(void) {
 #ifdef _DEBUG
+	printf("CacheList_SelfTest...\n");
 	PacketCacheList list;
 	PCR_ASSERT(CacheList_Init(&list), PCR_Success);
 	PCR_ASSERT(CacheList_Clear(&list), PCR_Success);
@@ -153,10 +148,18 @@ PacketCacheResult CacheList_SelfTest(void) {
 	const char* test_value2 = "value2";
 	unsigned short test_value_len2 = (unsigned short)strlen(test_value2);
 	PCR_ASSERT(CacheList_SetValue(&list, entry, test_value_len2, (const unsigned char*)test_value2), PCR_Success);
+	assert(entry->valueLen == test_value_len2);
+	assert(memcmp(entry->data + entry->keyLen, test_value2, test_value_len2) == 0);
+
+	const char* test_value3 = "barney";
+	unsigned short test_value_len3 = (unsigned short)strlen(test_value3);
+	PCR_ASSERT(CacheList_SetValue(&list, entry, test_value_len3, (const unsigned char*)test_value3), PCR_Success);
+	assert(entry->valueLen == test_value_len3);
+	assert(memcmp(entry->data + entry->keyLen, test_value3, test_value_len3) == 0);
 
 	PCR_ASSERT(CacheList_Rem(&list, entry), PCR_Success);
-
 	PCR_ASSERT(CacheList_Clear(&list), PCR_Success);
+	printf("...CacheList_SelfTest completes\n");
 #endif
 	return PCR_Success;
 }

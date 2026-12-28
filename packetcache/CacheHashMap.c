@@ -1,64 +1,108 @@
 #include "pch.h"
 #include "CacheHashMap.h"
 
-static PacketCacheResult CacheBucket_Get(PacketCacheBucket* bucket, const size_t keyLen, const unsigned char* key, PacketCacheEntry** pEntry) {
+static void CacheBucket_Dump(PacketCacheBucket* bucket) {
+	while (bucket != NULL) {
+		printf("%s\n", bucket->key);
+		bucket = bucket->next;
+	}
+}
+
+static PacketCacheResult CacheBucket_Get
+(
+	PacketCacheBucket* bucket, 
+	const size_t keyLen, 
+	const unsigned char* key, 
+	PacketCacheEntry** pEntry
+) {
+#ifdef _DEBUG
+	printf("CacheBucket_Get\n");
+	CacheBucket_Dump(bucket);
+#endif
 	*pEntry = NULL;
 	while (bucket != NULL) {
 		if (bucket->keyLen == keyLen && memcmp(bucket->key, key, bucket->keyLen) == 0) {
 			*pEntry = bucket->entry;
 			return PCR_Success;
 		}
-		else
-			bucket = bucket->next;
+		bucket = bucket->next;
 	}
 	return PCR_NotFound;
 }
 
-static PacketCacheResult CacheBucket_Set(PacketCacheBucket* bucket, PacketCacheEntry* entry, const size_t keyLen, const unsigned char* key) {
-	PacketCacheBucket* tail_bucket = bucket;
+static PacketCacheResult CacheBucket_Set
+(
+	PacketCacheBucket* bucket,
+	PacketCacheEntry* entry,
+	const size_t keyLen,
+	const unsigned char* key
+) {
+#ifdef _DEBUG
+	printf("CacheBucket_Set BEFORE\n");
+	CacheBucket_Dump(bucket);
+#endif
+	PacketCacheBucket* first_bucket = bucket;
+	PacketCacheBucket* last_bucket = bucket;
 	while (bucket != NULL) {
 		if (bucket->keyLen == keyLen && memcmp(bucket->key, key, bucket->keyLen) == 0) {
-			free(bucket->entry);
 			bucket->entry = entry;
 			return PCR_Success;
 		}
-		tail_bucket = bucket;
+		last_bucket = bucket;
 		bucket = bucket->next;
 	}
 	
-	PCR_MALLOC(PacketCacheBucket);
-	tail_bucket = obj;
-	*tail_bucket = (PacketCacheBucket){ .next = NULL, .entry = entry, .keyLen = keyLen };
-	memcpy(tail_bucket->key, key, tail_bucket->keyLen);
-
+	PacketCacheBucket* new_bucket = NULL;
+	if (last_bucket == first_bucket) {
+		new_bucket = first_bucket;
+	} 
+	else {
+		new_bucket = (PacketCacheBucket*)malloc(sizeof(PacketCacheBucket));
+		if (new_bucket == NULL)
+			return PCR_MallocFail;
+	}
+	*new_bucket = (PacketCacheBucket){ .next = NULL, .entry = entry, .keyLen = keyLen };
+	memcpy(new_bucket->key, key, new_bucket->keyLen);
+	if (new_bucket != first_bucket)
+		last_bucket->next = new_bucket;
+#ifdef _DEBUG
+	printf("CacheBucket_Set AFTER\n");
+	CacheBucket_Dump(bucket);
+#endif
 	return PCR_Success;
 }
 
 static PacketCacheResult CacheBucket_Remove(PacketCacheBucket* bucket, const size_t keyLen, const unsigned char* key) {
+#ifdef _DEBUG
+	printf("CacheBucket_Remove BEFORE\n");
+	CacheBucket_Dump(bucket);
+#endif
 	PacketCacheBucket* prev_bucket = NULL;
+	bool found = false;
 	while (bucket != NULL) {
 		if (bucket->keyLen == keyLen && memcmp(bucket->key, key, bucket->keyLen) == 0) {
-			free(bucket->entry);
-			bucket->entry = NULL;
-
+			//free(bucket->entry); // FORNOW - Not this class to delete
 			memset(bucket->key, 0, bucket->keyLen);
-			bucket->keyLen = 0;
-
+			*bucket = (PacketCacheBucket){ .entry = NULL, .keyLen = 0 };
 			if (prev_bucket) {
 				prev_bucket->next = bucket->next;
 				free(bucket);
 			}
-			return PCR_Success;
+			found = true;
+			break;
 		}
 		prev_bucket = bucket;
 		bucket = bucket->next;
 	}
-	return PCR_NotFound;
+#ifdef _DEBUG
+	printf("CacheBucket_Remove AFTER\n");
+	CacheBucket_Dump(bucket);
+#endif
+	return found ? PCR_Success : PCR_NotFound;
 }
 
 static PacketCacheResult CacheBucket_SelfTest(void) {
 	printf("CacheBucket_SelfTest...\n");
-
 	PacketCacheBucket bucket;
 	memset(&bucket, 0, sizeof(bucket));
 
@@ -68,16 +112,13 @@ static PacketCacheResult CacheBucket_SelfTest(void) {
 	PacketCacheEntry* get_entry = NULL;
 	PCR_ASSERT(CacheBucket_Get(&bucket, test_len, (const unsigned char*)test_key, &get_entry), PCR_NotFound);
 
-	PacketCacheEntry* set_entry = NULL;
-	{
-		PCR_MALLOC(PacketCacheEntry);
-		set_entry = obj;
-	}
-	memset(&set_entry, 0, sizeof(PacketCacheEntry));
+	PacketCacheEntry* set_entry = (PacketCacheEntry*)malloc(sizeof(PacketCacheEntry));
+	if (set_entry == NULL)
+		return PCR_MallocFail;
+	memset(set_entry, 0, sizeof(PacketCacheEntry));
 	set_entry->keyLen = (unsigned short)test_len;
 	memcpy(set_entry->data, test_key, test_len);
 	PCR_ASSERT(CacheBucket_Set(&bucket, set_entry, test_len, (const unsigned char*)test_key), PCR_Success);
-
 	PCR_ASSERT(CacheBucket_Get(&bucket, test_len, (const unsigned char*)test_key, &get_entry), PCR_Success);
 	PacketCacheResult get_result = get_entry == set_entry ? PCR_Success : PCR_AssertionFailure;
 	PCR_ASSERT(get_result, PCR_Success);
@@ -87,12 +128,10 @@ static PacketCacheResult CacheBucket_SelfTest(void) {
 	PacketCacheEntry* get_entry2 = NULL;
 	PCR_ASSERT(CacheBucket_Get(&bucket, test_len2, (const unsigned char*)test_key2, &get_entry2), PCR_NotFound);
 
-	PacketCacheEntry* set_entry2 = NULL;
-	{
-		PCR_MALLOC(PacketCacheEntry);
-		set_entry2 = obj;
-	}
-	memset(&set_entry2, 0, sizeof(PacketCacheEntry));
+	PacketCacheEntry* set_entry2 = (PacketCacheEntry*)malloc(sizeof(PacketCacheEntry));
+	if (set_entry2 == NULL)
+		return PCR_MallocFail;
+	memset(set_entry2, 0, sizeof(PacketCacheEntry));
 	set_entry->keyLen = (unsigned short)test_len2;
 	memcpy(set_entry->data, test_key2, test_len2);
 	PCR_ASSERT(CacheBucket_Set(&bucket, set_entry2, test_len2, (const unsigned char*)test_key2), PCR_Success);
@@ -204,8 +243,9 @@ PacketCacheResult CacheHashMap_Rem(PacketCacheHashMap* hash, const size_t keyLen
 
 PacketCacheResult CacheHashMap_SelfTest(void) {
 #ifdef _DEBUG
-	CacheList_SelfTest();
-	CacheBucket_SelfTest();
+	PacketCacheResult result = CacheBucket_SelfTest();
+	if (result != PCR_Success)
+		return result;
 
 	printf("CacheHashMap_SelfTest...\n");
 
@@ -218,12 +258,10 @@ PacketCacheResult CacheHashMap_SelfTest(void) {
 	PacketCacheEntry* get_entry = NULL;
 	PCR_ASSERT(CacheHashMap_Get(&hash, test_len, (const unsigned char*)test_key, &get_entry), PCR_NotFound);
 
-	PacketCacheEntry* set_entry = NULL;
-	{
-		PCR_MALLOC(PacketCacheEntry);
-		set_entry = obj;
-	}
-	memset(&set_entry, 0, sizeof(PacketCacheEntry));
+	PacketCacheEntry* set_entry = (PacketCacheEntry*)malloc(sizeof(PacketCacheEntry));
+	if (set_entry == NULL)
+		return PCR_MallocFail;
+	memset(set_entry, 0, sizeof(PacketCacheEntry));
 	set_entry->keyLen = (unsigned short)test_len;
 	memcpy(set_entry->data, test_key, test_len);
 	PCR_ASSERT(CacheHashMap_Set(&hash, set_entry, test_len, (const unsigned char*)test_key), PCR_Success);
@@ -233,12 +271,10 @@ PacketCacheResult CacheHashMap_SelfTest(void) {
 
 	const char* test_key2 = "bletmonkey";
 	size_t test_len2 = strlen(test_key2);
-	PacketCacheEntry* set_entry2 = NULL;
-	{
-		PCR_MALLOC(PacketCacheEntry);
-		set_entry2 = obj;
-	}
-	memset(&set_entry2, 0, sizeof(PacketCacheEntry));
+	PacketCacheEntry* set_entry2 = (PacketCacheEntry*)malloc(sizeof(PacketCacheEntry));
+	if (set_entry2 == NULL)
+		return PCR_MallocFail;
+	memset(set_entry2, 0, sizeof(PacketCacheEntry));
 	set_entry2->keyLen = (unsigned short)test_len2;
 	memcpy(set_entry2->data, test_key2, test_len2);
 	PacketCacheEntry* get_entry2 = NULL;

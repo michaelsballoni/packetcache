@@ -1,7 +1,7 @@
 C packetcache client-and-server-and-self+tests, one EXE to rule them all
 	port big and small
-		write self tests run at startup in DEBUG builds
-		develop client + server
+		debug with self tests
+		develop C client + server
 		develop C stress test client
 		add clear verb to server API
 		honor expiration in get, use lastAccess or remove
