@@ -63,26 +63,30 @@ PacketCacheResult CacheBucket_Remove
 	const unsigned char* key
 ) {
 	CacheBucket_Dump("CacheBucket_Remove BEFORE", *bucket);
+	PacketCacheBucket* first_bucket = *bucket;
 	PacketCacheBucket* cur_bucket = *bucket;
 	PacketCacheBucket* prev_bucket = NULL;
 	bool found = false;
-	bool found_first = false;
 	while (cur_bucket != NULL) {
 		if (cur_bucket->keyLen == keyLen && memcmp(cur_bucket->key, key, cur_bucket->keyLen) == 0) {
 			found = true;
-			memset(cur_bucket->key, 0, cur_bucket->keyLen); // wipe the key
-			if (prev_bucket)
-				prev_bucket->next = cur_bucket->next;
-			else
-				found_first = true;
-			free(cur_bucket);
 			break;
 		}
 		prev_bucket = cur_bucket;
 		cur_bucket = cur_bucket->next;
 	}
-	if (found_first)
-		*bucket = prev_bucket;
+
+	if (found) {
+		memset(cur_bucket->key, 0, cur_bucket->keyLen); // wipe the key
+
+		if (prev_bucket)
+			prev_bucket->next = cur_bucket->next;
+
+		if (cur_bucket == first_bucket)
+			*bucket = cur_bucket->next;
+
+		free(cur_bucket);
+	}
 	CacheBucket_Dump("CacheBucket_Remove AFTER", *bucket);
 	return found ? PCR_Success : PCR_NotFound;
 }

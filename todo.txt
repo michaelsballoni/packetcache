@@ -1,16 +1,13 @@
-C packetcache client-and-server-and-self+tests, one EXE to rule them all
-	port big and small
-		debug with self tests
-			bucket self test second remove doesn't seem right
-		develop C client + server
-		develop C stress test client
-		add clear verb to server API
-		honor expiration in get, use lastAccess or remove
-		check out cache stats, add to C client and server
-===
-C# server, packetsharp
+C server, test with C# client
+C client, test with C++ server
+C# server, packetsharp, test with C and C# clients
+C stress test client, test with C and C++ servers
 ===
 Compare performance of C vs. C++ vs. C# servers using C# vs. C stress test clients
+===
+check out cache stats, if real add to C client and server, else remove
+add clear verb handling to clients and servers
+servers: honor expiration in get, use lastAccess or remove
 ===
 Document code thorougly
 Update README.MD

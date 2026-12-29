@@ -10,22 +10,6 @@ typedef struct PacketCacheBucket {
 	unsigned char key[PACKETCACHE_MAX_PACKET_SIZE];
 } PacketCacheBucket;
 
-inline void CacheBucket_Dump(const char* area, PacketCacheBucket* bucket) {
-#ifdef _DEBUG
-	printf("%s:", area);
-	if (bucket == NULL) {
-		printf("(NULL)");
-	}
-	else {
-		while (bucket != NULL) {
-			printf(" [%s]", bucket->key);
-			bucket = bucket->next;
-		}
-	}
-	printf("\n");
-#endif
-}
-
 PacketCacheResult CacheBucket_Get
 (
 	PacketCacheBucket* bucket,
@@ -50,3 +34,22 @@ PacketCacheResult CacheBucket_Remove
 );
 
 PacketCacheResult CacheBucket_SelfTest(void);
+
+inline void CacheBucket_Dump(const char* area, PacketCacheBucket* bucket) {
+#ifdef _DEBUG
+	printf("%s: (%p):", area, (void*)bucket);
+	if (bucket == NULL) {
+		printf(" (NULL)");
+	}
+	else {
+		while (bucket != NULL) {
+			printf(" [%s]", bucket->key);
+			bucket = bucket->next;
+		}
+	}
+	printf("\n");
+#else
+	(void)area;
+	(void)bucket;
+#endif
+}
