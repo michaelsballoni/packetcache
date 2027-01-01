@@ -9,7 +9,7 @@ sizeof(unsigned short) + // val len
 sizeof(unsigned long);  // crc
 */
 
-#define PACKETCACHE_MAX_PACKET_SIZE (512U)
+#define PACKETCACHE_MAX_PACKET_SIZE (508U)
 // https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet
 
 typedef enum PacketCacheOp {

@@ -1,5 +1,4 @@
-﻿using System.IO.Hashing;
-using System.Text;
+﻿using System.Text;
 
 namespace packetcache
 {
@@ -10,10 +9,7 @@ namespace packetcache
         /// </summary>
         public static byte[] Crc32(byte[] bytes, int byteCount)
         {
-            var crc = new Crc32();
-            crc.Append(new ReadOnlySpan<byte>(bytes, 0, byteCount));
-            var hash_bytes = crc.GetCurrentHash();
-            return hash_bytes;
+            return System.IO.Hashing.Crc32.Hash(new ReadOnlySpan<byte>(bytes, 0, byteCount));
         }
 
         /// <summary>

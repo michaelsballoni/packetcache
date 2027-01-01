@@ -1,69 +1,59 @@
 ﻿using packetcache;
-using System.Text;
+using System.Globalization;
 
-if (args.Length < 4)
+if (args.Length < 6)
 {
-    Console.WriteLine("Usage: packetstress <server> <ttl second> <# threads> <test length seconds> <dir to consume>");
+    Console.WriteLine("Usage: packetstress <server> <ttl second> <# threads> <test length seconds> <test set> <reps per key>");
     return;
 }
 
 string server = args[0];
 
 int cache_ttl_seconds;
-if (!int.TryParse(args[1], out cache_ttl_seconds))
+if (!int.TryParse(args[1], out cache_ttl_seconds) || cache_ttl_seconds <= 0)
 {
     Console.WriteLine("Invalid number of threads");
     return;
 }
 
 int thread_count;
-if (!int.TryParse(args[2], out thread_count))
+if (!int.TryParse(args[2], out thread_count) || thread_count <= 0)
 {
     Console.WriteLine("Invalid number of threads");
     return;
 }
 
 int seconds_to_run_for;
-if (!int.TryParse(args[3], out seconds_to_run_for))
+if (!int.TryParse(args[3], out seconds_to_run_for) || seconds_to_run_for <= 0)
 {
     Console.WriteLine("Invalid seconds to run for");
     return;
 }
 
-string path_to_consume = args[4];
-
-Console.Write("Getting subdirectories... ");
-string[] sub_dirs = Directory.GetDirectories(path_to_consume, "*", SearchOption.AllDirectories);
-Console.WriteLine("Subdirectory Count: " + sub_dirs.Length);
-
-Console.Write("Processing subdirectories... ");
-var dir_files = new Dictionary<string, string>(sub_dirs.Length);
-StringBuilder sb = new StringBuilder();
-foreach (string cur_dir in sub_dirs)
+int test_set_count;
+if (!int.TryParse(args[4], out test_set_count) || test_set_count <= 0)
 {
-    string[] cur_dir_files = Directory.GetFiles(cur_dir, "*", SearchOption.TopDirectoryOnly);
-    if (cur_dir_files.Length == 0)
-        continue;
-
-    string key = Path.GetFileName(cur_dir);
-
-    sb.Clear();
-    foreach (string fname in cur_dir_files.Select(path => Path.GetFileName(path)))
-    {
-        if (fname.Length + 1 + sb.Length + key.Length >= 400)
-            break;
-        else
-            sb.Append(fname + "\n");
-    }
-    dir_files[key] = sb.ToString();
+    Console.WriteLine("Invalid test set count");
+    return;
 }
-var dir_names = dir_files.Keys.ToArray();
-Console.WriteLine("Dirs With Dirs: " + dir_names.Length);
+
+int reps_per_key;
+if (!int.TryParse(args[5], out reps_per_key) || reps_per_key <= 0)
+{
+    Console.WriteLine("Invalid reps per key count");
+    return;
+}
+
+Dictionary<string, string> test_set = new Dictionary<string, string>(test_set_count);
+Random g_rnd = new Random(0);
+for (int t = 1; t <= test_set_count; ++t)
+    test_set[$"{g_rnd.Next()}"] = g_rnd.GetHexString(1 + (g_rnd.Next() % 256), true);
+string[] test_keys = test_set.Keys.ToArray();
 
 #if DEBUG
-Console.WriteLine("DEBUG ONLY Dir Test Data:");
-foreach (var kvp in dir_files)
-    Console.WriteLine($"{kvp.Value.Length}: {kvp.Key}\n");
+Console.WriteLine("DEBUG ONLY Test Data:");
+foreach (var kvp in test_set)
+    Console.WriteLine($"{kvp.Key}: {kvp.Value}\n");
 Console.WriteLine();
 #endif
 
@@ -72,39 +62,45 @@ int misses = 0;
 
 var tasks = new Task[thread_count];
 for (int t = 1; t <= thread_count; ++t)
-    tasks[t - 1] = Task.Run(async () => await ProcessDictAsync());
+    tasks[t - 1] = Task.Run(async () => await ProcessTestSetAsync());
 Task.WaitAll(tasks);
 
 int total_ops = hits + misses;
-Console.WriteLine($"ops: {total_ops}: hits: {hits} v misses: {misses} - {(int)(100.0 * (double)hits / total_ops)}% hits - {total_ops / seconds_to_run_for} ops/s");
+if (total_ops == 0)
+    Console.WriteLine("That's strange, no hits or misses...");
+else
+    Console.WriteLine($"ops: {total_ops}: hits: {hits} v misses: {misses} - {(int)(100.0 * (double)hits / total_ops)}% hits - {total_ops / seconds_to_run_for} ops/s");
 
-async Task ProcessDictAsync()
+async Task ProcessTestSetAsync()
 {
     var cache = new PacketCacheClient(server, 9914);
+    Random rnd = new Random();
 
     DateTime start_time = DateTime.UtcNow;
     while (true)
     {
-        string dir_name = dir_names[Random.Shared.Next(0, dir_names.Length - 1)];
-        string? gotten_filenames = await cache.GetAsync(dir_name);
-        if (gotten_filenames == null)
+        string key = test_keys[rnd.Next() % test_keys.Length];
+        for (int reps = 1; reps <= reps_per_key; ++reps)
         {
-            Interlocked.Increment(ref misses);
-            gotten_filenames = dir_files[dir_name];
-            await cache.SetAsync(dir_name, gotten_filenames, cache_ttl_seconds);
-        }
-        else
-        {
-            Interlocked.Increment(ref hits);
-            string actual_filenames = dir_files[dir_name];
-            if (gotten_filenames != actual_filenames)
+            string? gotten_val = await cache.GetAsync(key);
+            if (gotten_val == null)
             {
-                Console.WriteLine($"Cache get-put mismatch:\ngot:\n{gotten_filenames}\nshould be:\n{actual_filenames}");
-                Environment.Exit(1);
+                Interlocked.Increment(ref misses);
+                await cache.SetAsync(key, test_set[key], cache_ttl_seconds);
             }
-        }
+            else
+            {
+                Interlocked.Increment(ref hits);
+                string actual_val = test_set[key];
+                if (gotten_val != actual_val)
+                {
+                    Console.WriteLine($"Cache get-put mismatch:\ngot:\n{gotten_val}\nshould be:\n{actual_val}");
+                    Environment.Exit(1);
+                }
+            }
 
-        if ((DateTime.UtcNow - start_time).TotalSeconds >= seconds_to_run_for)
-            break;
+            if ((DateTime.UtcNow - start_time).TotalSeconds >= seconds_to_run_for)
+                return;
+        }
     }
 }

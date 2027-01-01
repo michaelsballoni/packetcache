@@ -57,7 +57,7 @@ const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, Packe
 	else if (inputLen > PACKETCACHE_MAX_PACKET_SIZE)
 		return "too big";
 
-	const unsigned long crc_computed = CrcBytes(input, (unsigned char)inputLen - sizeof(unsigned long));
+	const unsigned long crc_computed = CrcBytes(input, (unsigned long)inputLen - sizeof(unsigned long));
 	const unsigned long crc_given = ntohl((unsigned long)*(const unsigned long*)(input + inputLen - sizeof(unsigned long)));
 	if (crc_given != crc_computed)
 		return "checksum mismatch";

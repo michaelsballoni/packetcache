@@ -94,7 +94,9 @@ bool PacketCacheServer(unsigned short port, size_t capacity) {	// create the UDP
 			PacketCacheResult handle_result = PacketCache_HandleInput(&packet_cache, &input_packet, &output_packet);
 			if (handle_result != PCR_Success)
 			{
+#ifdef _DEBUG
 				printf("handle_packet: %d\n", (int)PCR_Success);
+#endif
 				output_packet.op = PCOP_Failure;
 				success = false;
 			}

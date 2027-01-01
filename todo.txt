@@ -1,8 +1,6 @@
-Compare performance of C vs. C++ vs. C# servers using C# vs. C stress test clients
-===
-add clear verb handling to clients and servers
+add clear verb handling to client and servers, clear when stress test finishes
 servers: honor expiration in get, use lastAccess or remove
-comment out cache stats throughout for now, add back if interest
+cache stats: implement throughout, total and hits and capacity used should be enough
 ===
 Document code thorougly
 Update README.MD

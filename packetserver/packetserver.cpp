@@ -17,7 +17,7 @@ int main(int argc, char* argv[])
 {
 	if (argc < 3)
 	{
-		std::cout << "Usage: packetserver <port> <max size GB>" << std::endl;
+		std::cout << "Usage: packetserver <port> <max size MB>" << std::endl;
 		return 0;
 	}
 
@@ -48,12 +48,12 @@ int main(int argc, char* argv[])
 	{
 		double max_val = std::stof(argv[2]);
 		if (max_val <= 0)
-			throw std::exception("Max cache GB out of range");
+			throw std::exception("Max cache MB out of range");
 		else
-			max_cache_bytes = uint64_t(max_val * 1024 * 1024 * 1024 + 0.5);
+			max_cache_bytes = uint64_t(max_val * 1024 * 1024);
 
 		if (max_cache_bytes > std::numeric_limits<size_t>::max())
-			throw std::exception("Max cache GB out of range");
+			throw std::exception("Max cache MB out of range");
 	}
 	catch (const std::exception& exp)
 	{

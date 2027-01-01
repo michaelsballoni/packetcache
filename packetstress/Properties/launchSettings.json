@@ -2,7 +2,7 @@
   "profiles": {
     "packetstress": {
       "commandName": "Project",
-      "commandLineArgs": "localhost\r\n1\r\n4\r\n10\r\n\"C:\\Users\\ballo\\Music\\iTunes\\iTunes Media\\Music\""
+      "commandLineArgs": "localhost\r\n3\r\n16\r\n10\r\n100000\r\n10"
     }
   }
 }

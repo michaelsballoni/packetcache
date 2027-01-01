@@ -5,9 +5,8 @@
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
     WSADATA wsaData;
-    int wsa_error = WSAStartup(MAKEWORD(2, 2), &wsaData);
-    if (wsa_error != 0) {
-        printf("Setting up Windows networking failed: %d\n", wsa_error);
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+        printf("Setting up Windows networking failed: %d\n", WSAGetLastError());
         return 1;
     }
 #endif
