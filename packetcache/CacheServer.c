@@ -3,6 +3,9 @@
 #include "PacketCache.h"
 
 bool PacketCacheServer(unsigned short port, size_t capacity) {	// create the UDP socket
+#ifdef _DEBUG
+	printf("Server startup...\nsocket...\n");
+#endif
 	SOCKET sock = socket(AF_INET, SOCK_DGRAM, 0);
 	if (sock == INVALID_SOCKET)
 	{
@@ -10,7 +13,9 @@ bool PacketCacheServer(unsigned short port, size_t capacity) {	// create the UDP
 		printf("socket: %d\n", last_error);
 		return false;
 	}
-
+#ifdef _DEBUG
+	printf("bind...\n");
+#endif
 	struct sockaddr_in servaddr;
 	memset(&servaddr, 0, sizeof(servaddr));
 	servaddr.sin_family = AF_INET;
@@ -51,6 +56,9 @@ bool PacketCacheServer(unsigned short port, size_t capacity) {	// create the UDP
 	while (true)
 	{
 		// read the request
+#ifdef _DEBUG
+		printf("recvfrom...\n");
+#endif
 		addr_len = sizeof(clientaddr);
 		int read_amount = recvfrom(sock, (char*)input_buffer, max_packet_size, 0, clientaddr_addr, &addr_len);
 		if (read_amount <= 0)
@@ -80,6 +88,9 @@ bool PacketCacheServer(unsigned short port, size_t capacity) {	// create the UDP
 		// process the packet
 		if (success)
 		{
+#ifdef _DEBUG
+			printf("process...\n");
+#endif
 			PacketCacheResult handle_result = PacketCache_HandleInput(&packet_cache, &input_packet, &output_packet);
 			if (handle_result != PCR_Success)
 			{
@@ -102,6 +113,9 @@ bool PacketCacheServer(unsigned short port, size_t capacity) {	// create the UDP
 		}
 
 		// send the response
+#ifdef _DEBUG
+		printf("sendto...\n");
+#endif
 		if (sendto(sock, (const char*)output_buffer, (int)output_len, 0, clientaddr_addr, addr_len) < 0)
 		{
 			int last_error = WSAGetLastError();

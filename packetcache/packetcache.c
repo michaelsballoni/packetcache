@@ -102,9 +102,12 @@ PacketCacheResult PacketCache_Rem(PacketCache* cache, const PacketCachePacket* i
 }
 
 PacketCacheResult PacketCache_HandleInput(PacketCache* cache, const PacketCachePacket* input, PacketCachePacket* output) {
-	switch (input->op) {
-	case PCOP_Get:
+	if (input->op == PCOP_Get) // very likely!
 		return PacketCache_Get(cache, input, output);
+
+	*output = (PacketCachePacket){ .op = PCOP_Success };
+	// FORNOW - Set the return values into the output packet
+	switch (input->op) {
 	case PCOP_Put:
 		return PacketCache_Set(cache, input);
 	case PCOP_Delete:
@@ -118,7 +121,13 @@ PacketCacheResult PacketCache_HandleInput(PacketCache* cache, const PacketCacheP
 
 PacketCacheResult PacketCache_SelfTest(void) {
 #ifdef _DEBUG
-	PacketCacheResult result = CacheList_SelfTest();
+	PacketCacheResult result = PCR_AssertionFailure;
+
+	result = CachePacket_SelfTest();
+	if (result != PCR_Success)
+		return result;
+
+	result = CacheList_SelfTest();
 	if (result != PCR_Success)
 		return result;
 

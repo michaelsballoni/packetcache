@@ -15,7 +15,7 @@ while (true)
         var cache = new PacketCacheClient(server, 9914);
         while (true)
         {
-            Console.Write("\nget <key> OR set <key> <value> <ttl seconds> OR del <key>\n> ");
+            Console.Write("\nget <key> OR set <key> <value> <ttl seconds> OR del <key> OR clear\n> ");
             string? line = Console.ReadLine();
             if (line == null || string.IsNullOrWhiteSpace(line))
                 continue;
@@ -56,6 +56,12 @@ while (true)
                 }
 
                 bool success = cache.SetAsync(key, value, ttl_seconds).Result;
+                if (!success)
+                    Console.WriteLine("FAILED!\n");
+            }
+            else if (verb == "clear")
+            {
+                bool success = cache.ClearAsync(key).Result;
                 if (!success)
                     Console.WriteLine("FAILED!\n");
             }

@@ -1,5 +1,31 @@
 #pragma once
 
+#define PACKETCACHE_MIN_PACKET_SIZE (15U)
+/*
+sizeof(unsigned char) + // op
+sizeof(unsigned long) + // ttl
+sizeof(unsigned short) + // key len
+sizeof(unsigned short) + // val len
+sizeof(unsigned long);  // crc
+*/
+
+#define PACKETCACHE_MAX_PACKET_SIZE (512U)
+// https://stackoverflow.com/questions/1098897/what-is-the-largest-safe-udp-packet-size-on-the-internet
+
+typedef enum PacketCacheOp {
+	PCOP_Get,
+	PCOP_Put,
+	PCOP_Delete,
+	PCOP_Clear,
+
+	PCOP_GetStats,
+	PCOP_ClearStats,
+
+	PCOP_Success,
+	PCOP_NotFound,
+	PCOP_Failure,
+} PacketCacheOp;
+
 typedef enum PacketCacheResult {
 	PCR_Success,
 	PCR_NotFound,

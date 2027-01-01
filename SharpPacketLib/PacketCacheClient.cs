@@ -47,12 +47,22 @@ namespace packetcache
             return m_responsePacket.Op == CacheOp.Success;
         }
 
+        public async Task<bool> ClearAsync(string key)
+        {
+            Utils.StrToStream(key, m_requestPacket.Key);
+
+            m_requestPacket.Op = CacheOp.Clear;
+            
+            await ProcessPacketAsync();
+            return m_responsePacket.Op == CacheOp.Success;
+        }
+
         public async Task<bool> DelAsync(string key)
         {
             Utils.StrToStream(key, m_requestPacket.Key);
 
             m_requestPacket.Op = CacheOp.Delete;
-            
+
             await ProcessPacketAsync();
             return m_responsePacket.Op == CacheOp.Success;
         }

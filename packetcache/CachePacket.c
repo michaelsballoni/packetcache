@@ -8,39 +8,44 @@ unsigned long CrcBytes(const unsigned char* data, unsigned long dataLen) {
 	return crc32(crc, data, dataLen);
 }
 
-const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t* outputLen) {
-	*outputLen = 0;
-
+const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t* pOutputLen) {
+	*pOutputLen = 0;
+	size_t output_len = 0;
 	if ((PACKETCACHE_MIN_PACKET_SIZE + p->keyLen + p->valueLen) > PACKETCACHE_MAX_PACKET_SIZE)
 		return "too much data";
 
-	output[*outputLen++] = (unsigned char)p->op;
+	output[output_len++] = (unsigned char)p->op;
 
 	unsigned long ttl_net = htonl((unsigned long)p->expiration);
 	unsigned char* ttl_data = (unsigned char*)&ttl_net;
-	memcpy(output, ttl_data, sizeof(ttl_net));
-	outputLen += sizeof(ttl_net);
+	output[output_len++] = ttl_data[0];
+	output[output_len++] = ttl_data[1];
+	output[output_len++] = ttl_data[2];
+	output[output_len++] = ttl_data[3];
 
 	unsigned short key_len_net = htons((unsigned short)p->keyLen);
 	unsigned char* key_len_data = (unsigned char*)&key_len_net;
-	output[*outputLen++] = key_len_data[0];
-	output[*outputLen++] = key_len_data[1];
-	memcpy(output + *outputLen, p->key, p->keyLen);
-	outputLen += p->keyLen;
+	output[output_len++] = key_len_data[0];
+	output[output_len++] = key_len_data[1];
+	memcpy(output + output_len, p->key, p->keyLen);
+	output_len += p->keyLen;
 
 	unsigned short value_len_net = htons((unsigned short)p->valueLen);
 	unsigned char* value_len_data = (unsigned char*)&value_len_net;
-	output[*outputLen++] = value_len_data[0];
-	output[*outputLen++] = value_len_data[1];
-	memcpy(output + *outputLen, p->value, p->valueLen);
-	outputLen += p->valueLen;
+	output[output_len++] = value_len_data[0];
+	output[output_len++] = value_len_data[1];
+	memcpy(output + output_len, p->value, p->valueLen);
+	output_len += p->valueLen;
 
-	const unsigned long crc_value = CrcBytes(output, (unsigned long)*outputLen);
+	const unsigned long crc_value = CrcBytes(output, (unsigned long)output_len);
 	const unsigned long crc_net = htonl(crc_value);
 	const unsigned char* crc_data = (unsigned char*)&crc_net;
-	memcpy(output, crc_data, sizeof(crc_net));
-	outputLen += sizeof(crc_net);
+	output[output_len++] = crc_data[0];
+	output[output_len++] = crc_data[1];
+	output[output_len++] = crc_data[2];
+	output[output_len++] = crc_data[3];
 
+	*pOutputLen = output_len;
 	return NULL;
 }
 
@@ -62,7 +67,7 @@ const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, Packe
 
 	const unsigned long ttl = ntohl((unsigned long)*(const unsigned long*)(input + idx));
 	idx += sizeof(ttl);
-	p->expiration = time(NULL) + ttl;
+	p->expiration = ttl;
 
 	const unsigned short key_len = ntohs((unsigned long)*(const unsigned short*)(input + idx));
 	idx += sizeof(key_len);
@@ -109,4 +114,71 @@ void CachePacket_ToString(PacketCachePacket* p, char* output, size_t bufferLen) 
 		"op: %d - ttl: %d - key: %s - value: %s", 
 		(int)p->op, (int)p->expiration, key_str, val_str
 	);
+}
+
+PacketCacheResult CachePacket_SelfTest(void) {
+#ifdef _DEBUG
+	printf("CachePacket_SelfTest...\n");
+	PacketCachePacket input = { 0 };
+	input.op = PCOP_Put;
+	input.expiration = 100;
+	input.keyLen = 6;
+	memcpy(input.key, "foobar", input.keyLen);	
+	input.valueLen = 4;
+	memcpy(input.value, "fred", input.valueLen);
+
+	char input_str[PACKETCACHE_MAX_PACKET_SIZE * 4] = { 0 };
+	CachePacket_ToString(&input, input_str, sizeof(input_str));
+	printf("input1: %s\n", input_str);
+
+	printf("pack\n");
+	size_t input_buffer_len = 0;
+	unsigned char input_buffer[PACKETCACHE_MAX_PACKET_SIZE] = { 0 };
+	const char* pack_err = CachePacket_Pack(&input, input_buffer, &input_buffer_len);
+	if (pack_err != NULL) {
+		printf("pack_err: %s\n", pack_err);
+		return PCR_AssertionFailure;
+	}
+
+	printf("parse\n");
+	PacketCachePacket output = { 0 };
+	const char* parse_err = CachePacket_Parse(input_buffer, input_buffer_len, &output);
+	if (parse_err != NULL) {
+		printf("parse_err: %s\n", parse_err);
+		return PCR_AssertionFailure;
+	}
+
+	char output_str[PACKETCACHE_MAX_PACKET_SIZE * 4] = { 0 };
+	CachePacket_ToString(&output, output_str, sizeof(output_str));
+	printf("output: %s\n", output_str);
+
+	printf("pack\n");
+	size_t input_buffer_len2 = 0;
+	unsigned char input_buffer2[PACKETCACHE_MAX_PACKET_SIZE] = { 0 };
+	const char* pack_err2 = CachePacket_Pack(&output, input_buffer2, &input_buffer_len2);
+	if (pack_err2 != NULL) {
+		printf("pack_err2: %s\n", pack_err2);
+		return PCR_AssertionFailure;
+	}
+
+	printf("parse\n");
+	PacketCachePacket input2 = { 0 };
+	const char* parse_err2 = CachePacket_Parse(input_buffer2, input_buffer_len2, &input2);
+	if (parse_err2 != NULL) {
+		printf("parse_err2: %s\n", parse_err2);
+		return PCR_AssertionFailure;
+	}
+
+	char input_str2[PACKETCACHE_MAX_PACKET_SIZE * 4] = { 0 };
+	CachePacket_ToString(&input2, input_str2, sizeof(input_str2));
+	printf("input2: %s\n", input_str2);
+
+	if (strcmp(input_str, input_str2) != 0) {
+		printf("strings differ\n");
+		return PCR_AssertionFailure;
+	}
+
+	printf("...CachePacket_SelfTest completes\n");
+#endif
+	return PCR_Success;
 }
