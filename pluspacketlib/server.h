@@ -2,9 +2,6 @@
 
 #include "cache.h"
 
-#include <memory>
-#include <thread>
-
 namespace packetcache
 {
 	class packet_server
@@ -21,13 +18,9 @@ namespace packetcache
 
 	private:
 		const uint16_t m_port;
-
 		SOCKET m_socket;
-		
 		bool m_keepRunning;
-
 		cache m_cache;
-
 		std::shared_ptr<std::thread> m_thread;
 	};
 }

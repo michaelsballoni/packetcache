@@ -17,6 +17,7 @@ typedef enum PacketCacheOp {
 	PCOP_Put,
 	PCOP_Delete,
 	PCOP_Clear,
+
 	PCOP_GetStats,
 	PCOP_ClearStats,
 
@@ -46,3 +47,6 @@ const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t
 
 // given a byte array from a recvd packet, parse fields out into the output packet
 const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, PacketCachePacket* p);
+
+// summarize a packet for debugging
+void CachePacket_ToString(PacketCachePacket* p, char* output, size_t bufferLen);

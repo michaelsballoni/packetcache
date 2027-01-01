@@ -198,6 +198,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="CacheBucket.c" />
+    <ClCompile Include="CacheServer.c" />
     <ClCompile Include="PacketCache.c" />
     <ClCompile Include="CacheHashMap.c" />
     <ClCompile Include="CacheList.c" />
@@ -224,6 +225,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CacheBucket.h" />
+    <ClInclude Include="CacheServer.h" />
     <ClInclude Include="CacheUtils.h" />
     <ClInclude Include="PacketCache.h" />
     <ClInclude Include="CacheHashMap.h" />

@@ -101,6 +101,21 @@ PacketCacheResult PacketCache_Rem(PacketCache* cache, const PacketCachePacket* i
 	return result;
 }
 
+PacketCacheResult PacketCache_HandleInput(PacketCache* cache, const PacketCachePacket* input, PacketCachePacket* output) {
+	switch (input->op) {
+	case PCOP_Get:
+		return PacketCache_Get(cache, input, output);
+	case PCOP_Put:
+		return PacketCache_Set(cache, input);
+	case PCOP_Delete:
+		return PacketCache_Rem(cache, input);
+	case PCOP_Clear:
+		return PacketCache_Clear(cache);
+	default:
+		return PCR_Unimplemented;
+	}
+}
+
 PacketCacheResult PacketCache_SelfTest(void) {
 #ifdef _DEBUG
 	PacketCacheResult result = CacheList_SelfTest();

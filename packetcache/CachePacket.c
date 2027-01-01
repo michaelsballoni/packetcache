@@ -18,10 +18,8 @@ const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t
 
 	unsigned long ttl_net = htonl((unsigned long)p->expiration);
 	unsigned char* ttl_data = (unsigned char*)&ttl_net;
-	output[*outputLen++] = ttl_data[0];
-	output[*outputLen++] = ttl_data[1];
-	output[*outputLen++] = ttl_data[2];
-	output[*outputLen++] = ttl_data[3];
+	memcpy(output, ttl_data, sizeof(ttl_net));
+	outputLen += sizeof(ttl_net);
 
 	unsigned short key_len_net = htons((unsigned short)p->keyLen);
 	unsigned char* key_len_data = (unsigned char*)&key_len_net;
@@ -40,10 +38,8 @@ const char* CachePacket_Pack(PacketCachePacket* p, unsigned char* output, size_t
 	const unsigned long crc_value = CrcBytes(output, (unsigned long)*outputLen);
 	const unsigned long crc_net = htonl(crc_value);
 	const unsigned char* crc_data = (unsigned char*)&crc_net;
-	output[*outputLen++] = crc_data[0];
-	output[*outputLen++] = crc_data[1];
-	output[*outputLen++] = crc_data[2];
-	output[*outputLen++] = crc_data[3];
+	memcpy(output, crc_data, sizeof(crc_net));
+	outputLen += sizeof(crc_net);
 
 	return NULL;
 }
@@ -98,4 +94,19 @@ const char* CachePacket_Parse(const unsigned char* input, size_t inputLen, Packe
 		return "invalid packet format";
 
 	return NULL;
+}
+
+void CachePacket_ToString(PacketCachePacket* p, char* output, size_t bufferLen) {
+	char key_str[PACKETCACHE_MAX_PACKET_SIZE + 1] = { 0 };
+	memcpy((unsigned char*)key_str, p->key, p->keyLen);
+
+	char val_str[PACKETCACHE_MAX_PACKET_SIZE + 1] = { 0 };
+	memcpy((unsigned char*)val_str, p->value, p->valueLen);
+
+	sprintf_s
+	(
+		output, bufferLen, 
+		"op: %d - ttl: %d - key: %s - value: %s", 
+		(int)p->op, (int)p->expiration, key_str, val_str
+	);
 }

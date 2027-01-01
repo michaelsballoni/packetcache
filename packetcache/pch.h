@@ -1,5 +1,6 @@
 #pragma once
 
+#pragma warning(disable : 4061)
 #pragma warning(disable : 4668)
 #pragma warning(disable : 4710)
 #pragma warning(disable : 4711)
@@ -20,3 +21,5 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+
+#include "zlib.h"

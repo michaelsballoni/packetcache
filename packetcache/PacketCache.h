@@ -13,8 +13,6 @@ typedef struct PacketCache {
 PacketCacheResult PacketCache_Init(PacketCache* cache, size_t capacity);
 PacketCacheResult PacketCache_Clear(PacketCache* cache);
 
-PacketCacheResult PacketCache_Get(PacketCache* cache, const PacketCachePacket* input, PacketCachePacket* output);
-PacketCacheResult PacketCache_Set(PacketCache* cache, const PacketCachePacket* input);
-PacketCacheResult PacketCache_Rem(PacketCache* cache, const PacketCachePacket* input);
+PacketCacheResult PacketCache_HandleInput(PacketCache* cache, const PacketCachePacket* input, PacketCachePacket* output);
 
 PacketCacheResult PacketCache_SelfTest(void);

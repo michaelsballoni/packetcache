@@ -8,6 +8,7 @@ typedef enum PacketCacheResult {
 	PCR_AssertionFailure,
 	PCR_InvalidParam,
 	PCR_InvalidResponse,
+	PCR_Unimplemented,
 } PacketCacheResult;
 
 #define PCR_ASSERT(val, desired) \
